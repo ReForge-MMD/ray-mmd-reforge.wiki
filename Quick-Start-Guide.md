@@ -70,5 +70,5 @@ Select `ray_controller` in MMD and use the facial sliders:
 * **Exposure (`Exposure+` / `Exposure-`):** Adjust scene overall brightness.
 * **Contrast (`Contrast+`):** Boost filmic contrast (AgX handles high contrast cleanly).
 * **Bloom (`BloomThreshold`, `BloomIntensity`):** Control the soft glow around lights.
-* **GI (`GI+`):** Increase screen-space indirect diffuse bouncing.
+* **SSGI (`SSGI+` / `SSGI-`):** Increase or decrease screen-space indirect diffuse bouncing.
 * **Temperature (`Temperature+` / `Temperature-`):** Warm up or cool down the color temperature.
