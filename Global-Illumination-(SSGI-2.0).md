@@ -33,7 +33,6 @@ You can control Global Illumination dynamically in MMD without modifying code:
 | :--- | :--- |
 | **`SSGI+`** | Boosts global illumination radiance multiplier (up to $3.0\times$). |
 | **`SSGI-`** | Decreases global illumination strength down to zero. |
-| **`SSGI Radius+` / `SSGI Radius-`** | Adjusts the screen-space search radius and blur footprint. |
 
 ---
 
