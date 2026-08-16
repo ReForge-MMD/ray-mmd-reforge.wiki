@@ -27,6 +27,10 @@ Ray-MMD ReForge replaces standard single-specular skin with a dual-layer GGX mod
 * **Epidermis Moisture Lobe (15% energy):** Sharp microfacet sheen simulating surface oil and moisture.
 * **Melanin & Hemoglobin Absorption:** Indirect SSGI light is attenuated on skin surfaces to prevent unnatural glowing.
 
+<p align="center">
+  <img src="images/skin_dual_lobe.png" alt="Dual-Lobe Skin Specular Showcase" width="700"/>
+</p>
+
 ### Kajiya-Kay Anisotropic Hair (`SHADINGMODELID_HAIR`)
 * Implements dual-highlight tangent-shifted specular:
   * **Primary Lobe (R):** Sharp specular shifted towards the root.
