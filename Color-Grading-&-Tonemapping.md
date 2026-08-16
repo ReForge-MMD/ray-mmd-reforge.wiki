@@ -18,14 +18,24 @@ Configured via `HDR_TONEMAP_OPERATOR` in `ray.conf`:
 
 ---
 
-## 2. Why AgX is the Default Standard in ReForge
+## 2. Visual Tonemapper Comparison (+50% Contrast)
+
+| Reinhard (`HDR_TONEMAP_OPERATOR 1`) | ACES (`HDR_TONEMAP_OPERATOR 4` / `5`) | AgX (`HDR_TONEMAP_OPERATOR 8` - Default) |
+| :---: | :---: | :---: |
+| ![Reinhard](images/tonemap_reinhard.png) | ![ACES](images/tonemap_aces.png) | ![AgX](images/tonemap_agx.png) |
+
+*\*All previews rendered with `Contrast+` elevated to ~50% on `ray_controller`. Notice how ACES suffers from severe hue-skewing (skin burning into yellow/orange), whereas AgX cleanly preserves authentic skin tones and cinematic dynamic range.*
+
+---
+
+## 3. Why AgX is the Default Standard in ReForge
 
 * **Highlight Roll-off Without Hue-Skew:** In older tonemappers (like ACES or Reinhard), pushing exposure or contrast causes bright skin to burn into harsh yellow/orange and skies into cyan. AgX gracefully desaturates intense highlights towards white while maintaining exact color hues.
 * **Extreme Contrast Tolerance:** You can push `Contrast+` on `ray_controller` up to 50%+ without crushing shadow details or burning skin highlights.
 
 ---
 
-## 3. Post-Processing Features on `ray_controller`
+## 4. Post-Processing Features on `ray_controller`
 
 | Morph Slider | Description |
 | :--- | :--- |
