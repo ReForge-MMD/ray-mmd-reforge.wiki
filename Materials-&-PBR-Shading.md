@@ -36,6 +36,11 @@ Ray-MMD ReForge replaces standard single-specular skin with a dual-layer GGX mod
   * **Primary Lobe (R):** Sharp specular shifted towards the root.
   * **Secondary Lobe (TRT):** Broader transmission highlight shifted towards the tip, tinted by hair albedo.
 
+<p align="center">
+  <img src="images/hair_aniso.png" alt="Kajiya-Kay Anisotropic Hair Showcase" width="700"/><br/>
+  <em>Preview rendered using a procedural silky semi-matte hair material configuration.</em>
+</p>
+
 ### Eye Materials & `CONVEX_NORMAL` Mode (`Materials/Eye/`)
 MMD anime models are typically modeled with concave (sunken) eye geometry, causing inverted reflections.
 * Setting `CONVEX_NORMAL 1` in `material_eye_anime.fx` automatically inverts the mesh normal curvature:
