@@ -38,3 +38,7 @@ Ray-MMD ReForge combines physically based analytic light sources with cascaded s
 * Configured via `CONTACT_SHADOW_QUALITY` in `ray.conf`.
 * Solves shadow detachment (*peter-panning*) by marching short screen-space rays directly towards the sun.
 * Grounds characters and creates sharp micro-shadows under eyelashes, nostrils, hair strands over the forehead, and shoes on the ground.
+
+| Disabled (`CONTACT_SHADOW_QUALITY 0`) | Enabled (`CONTACT_SHADOW_QUALITY 2`) | Debug Raymarch Buffer |
+| :---: | :---: | :---: |
+| ![Contact Shadows Off](images/contact_shadows_off.png) | ![Contact Shadows On](images/contact_shadows_on.png) | ![Contact Shadows Debug](images/contact_shadows_on_debug.png) |
