@@ -50,6 +50,10 @@ Ray-MMD is an image-based lighting (IBL) renderer and requires a skybox for ambi
      * **Metals:** `Materials/Metallic/material_metal.fx`.
      * **Glass:** `Materials/Transparent/material_glass.fx`.
 
+<p align="center">
+  <img src="images/mme_setup.png" alt="MMEffect Setup Window" width="550"/>
+</p>
+
 ---
 
 ## 5. Adding Sun and Additional Lights (Optional)

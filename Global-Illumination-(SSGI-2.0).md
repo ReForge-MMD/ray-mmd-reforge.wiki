@@ -4,6 +4,16 @@ Ray-MMD ReForge introduces **SSGI 2.0**, a real-time Screen-Space Global Illumin
 
 ---
 
+## Visual Comparison
+
+| Disabled (`GI_ENABLE 0`) | Mode 1: Accent (`GI_ENABLE 1`)* | Mode 2: Indirect (`GI_ENABLE 2`) |
+| :---: | :---: | :---: |
+| ![GI Disabled](images/gi_off.png) | ![GI Accent](images/gi_accent.png) | ![GI Indirect](images/gi_indirect.png) |
+
+*\*Note: In the Accent mode preview above, the `SSGI+` controller slider was set to maximum to clearly demonstrate local bounce distribution.*
+
+---
+
 ## Operating Modes
 
 Configured via `GI_ENABLE` in `ray.conf`:
