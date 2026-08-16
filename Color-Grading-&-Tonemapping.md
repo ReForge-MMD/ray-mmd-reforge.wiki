@@ -40,10 +40,18 @@ Configured via `HDR_TONEMAP_OPERATOR` in `ray.conf`:
 | Morph Slider | Description |
 | :--- | :--- |
 | **`Exposure+` / `Exposure-`** | Linear exposure compensation in EV stops. |
-| **`Contrast+` / `Contrast-`** | S-curve contrast adjustment. |
+| **`Contrast+` / `Contrast-`** | Filmic S-curve contrast adjustment. |
 | **`Saturation+` / `Saturation-`** | Color saturation scaling. |
-| **`BloomThreshold` / `BloomIntensity`** | Controls the brightness threshold and radiance of the lens bloom glow. |
-| **`StarIntensity`** | Controls Panavision anamorphic flare streak brightness. |
-| **`Temperature+` / `Temperature-`** | Adjusts white balance between warm sunset and cool daylight. |
-| **`Vignette`** | Optical lens edge darkening. |
-| **`FogEnable` / `FogDensity`** | Volumetric atmospheric depth haze. |
+| **`Gamma+` / `Gamma-`** | Mid-tone gamma curve balance. |
+| **`Temperature+` / `Temperature-`** | White balance adjustment (warm sunset vs cool daylight). |
+| **`BalanceR/G/B` (`+/-`)** | Individual color channel balance and tinting. |
+| **`BloomThreshold`** | Minimum luminance required to trigger bloom glow. |
+| **`BloomRadius+` / `BloomRadius-`** | Spatial spread and size of the bloom halo. |
+| **`BloomColorAllV+` / `BloomColorAllV-`** | Total bloom brightness multiplier. |
+| **`BloomStarFade`** | Fade intensity of anamorphic lens flare streaks. |
+| **`Vignette`** | Optical lens corner darkening. |
+| **`Dispersion` / `DispersionRadius`** | Fullscreen camera lens chromatic aberration. |
+| **`SSGI+` / `SSGI-`** | Screen-Space Global Illumination indirect radiance strength. |
+| **`SSAO+` / `SSAO-`** | Ambient occlusion shading density. |
+| **`SSSS+` / `SSSS-`** | Subsurface scattering blur profile scale. |
+| **`FocalLength` / `FocalDistance` / `Fstop`** | Optical camera Depth of Field (DoF) bokeh controls. |
