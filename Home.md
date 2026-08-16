@@ -1,5 +1,7 @@
 # Ray-MMD "ReForge" Documentation
 
+![Ray-MMD ReForge Hero Showcase](images/hero_showcase.png)
+
 Welcome to the official documentation for **Ray-MMD ReForge**, the modern physical-based rendering (PBR) engine for MikuMikuDance (MMD).
 
 Ray-MMD ReForge modernizes the classic Ray-MMD architecture with state-of-the-art rendering technology inspired by Unreal Engine 5, Blender 4.0, and modern computer graphics research while maintaining 100% backward compatibility with the existing Ray-MMD 1.5.2 material ecosystem.
