@@ -1,0 +1,42 @@
+# Troubleshooting & FAQ
+
+Frequently asked questions and solutions for common setup issues in Ray-MMD ReForge.
+
+---
+
+## 1. Common Issues & Solutions
+
+### Q: The screen is completely black after loading `ray.x`.
+* **Cause:** Ray-MMD requires an active Image-Based Lighting (IBL) environment or sun light to illuminate the scene.
+* **Solution:** Load a skybox from the `Skybox/` folder (e.g. `Helipad GoldenHour.pmx`) and assign its lighting shader in MME -> `EnvLightMap` tab.
+
+### Q: Models look grey or lack reflections.
+* **Cause:** The model does not have `main.fx` or material shaders assigned in MME.
+* **Solution:** Open MME:
+  * Assign `Main/main.fx` to the model in the `Main` tab.
+  * Assign appropriate material shaders (e.g. `material_skin.fx`, `material_cloth.fx`) in the `MaterialMap` tab.
+
+### Q: Anime eyes look dark or reflections curve inward (sunken look).
+* **Cause:** Anime eye meshes are typically modeled with concave geometry.
+* **Solution:** Assign `Materials/Eye/material_eye_anime.fx` to the eye material subset. This shader enables `CONVEX_NORMAL 1`, which mathematically inverts the curvature into a convex reflective dome.
+
+### Q: Low FPS or performance stutter.
+* **Solutions:**
+  1. In `ray.conf`, set `SUN_SHADOW_QUALITY 2` or `SUN_SHADOW_QUALITY 1`.
+  2. Set `GI_QUALITY 2` or switch to `GI_ENABLE 1` (Accent mode).
+  3. Ensure MMD is running on your dedicated GPU (Nvidia/AMD) rather than integrated graphics (Intel HD/UHD).
+
+### Q: Transparent accessories (glasses, veils, ribbons) disappear or render black.
+* **Solution:**
+  * Assign `Main/main_alpha.fx` instead of `main.fx` in the MME `Main` tab.
+  * In MMD's model order list (Model Manipulation), ensure transparent models are loaded *after* opaque models.
+
+---
+
+## 2. Frequently Asked Questions
+
+### Is Ray-MMD ReForge compatible with materials from Ray-MMD 1.5.2?
+**Yes, 100%.** All existing `.fx` and `.fxsub` material files, maps, and texture sets designed for Ray-MMD 1.5.2 work out-of-the-box in ReForge without any modifications.
+
+### How do I update my existing scene to ReForge?
+Simply replace your old Ray-MMD folder with the Ray-MMD ReForge folder, or point your MMD accessories/shaders to the ReForge directory.

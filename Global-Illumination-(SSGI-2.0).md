@@ -1,0 +1,46 @@
+# Global Illumination (SSGI 2.0)
+
+Ray-MMD ReForge introduces **SSGI 2.0**, a real-time Screen-Space Global Illumination pipeline designed to replace legacy voxel systems with stable, artifact-free indirect lighting.
+
+---
+
+## Operating Modes
+
+Configured via `GI_ENABLE` in `ray.conf`:
+
+### Mode 1: Accent (`GI_ENABLE 1`)
+* **Focus:** Crisp, focused local contact bounces and vibrant emissive lighting.
+* **Characteristics:** Short world radius, strict ray angle validation, and zero background light bleed.
+* **Best Used For:** Bright daytime outdoor scenes, high-action dance animations, and stylized anime visuals where clean local contrast is preferred over full room diffuse ambient wash.
+
+### Mode 2: Indirect / UE5 Multi-Bounce (`GI_ENABLE 2` - Default)
+* **Focus:** Cinematic, room-filling diffuse indirect illumination inspired by Unreal Engine 5 Lumen.
+* **Key Mechanisms:**
+  1. **75-Meter World Radius:** Rays travel across rooms to gather light from large distant walls, floors, and ceilings.
+  2. **180-Degree Lambertian Emission Lobe:** Samples surfaces across the full upper hemisphere rather than narrow point-to-point vectors.
+  3. **Jimenez Multi-Bounce Approximation:** Compensates for secondary and tertiary light bounces between colored surfaces, deeply enriching shadows with colored bounce.
+  4. **Photometric Soft-Knee Compression:** Uses a non-linear highlight curve:
+     $$\text{GI}_{\text{final}} = \frac{\text{GI}}{1.0 + \text{GI} \cdot 0.65}$$
+     This boosts dark shadows by $2.0\times$ while rolling off high-intensity hotspots, eliminating skin burnouts and over-exposure.
+
+---
+
+## Real-Time Control via `ray_controller.pmx`
+
+You can control Global Illumination dynamically in MMD without modifying code:
+
+| Morph Slider | Description |
+| :--- | :--- |
+| **`GI+` / `SSGI Intensity+`** | Boosts global illumination radiance multiplier (up to $3.0\times$). |
+| **`GI-` / `SSGI Intensity-`** | Decreases global illumination strength down to zero. |
+| **`SSGI Radius`** | Adjusts the screen-space search radius and blur footprint. |
+
+---
+
+## Noise & Artifact Mitigation
+
+SSGI 2.0 eliminates classic screen-space GI artifacts through three architectural techniques:
+
+1. **Interleaved Gradient Noise (IGN):** Replaces pseudo-random white noise with screen-space blue-noise dithering for clean spatial distribution.
+2. **Staggered Step Jitter:** Every ray along a direction samples depth at quadratic staggered intervals, completely dissolving concentric ring banding.
+3. **Bilateral Depth-Plane & Normal Filtering:** The 2-pass spatial blur filter weights samples by plane distance ($|\mathbf{N} \cdot (\mathbf{P} - \mathbf{P}_0)|$) and normal cosine, preventing color bleeding across geometric edges and character silhouettes.
