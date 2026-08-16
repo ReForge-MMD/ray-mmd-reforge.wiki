@@ -52,7 +52,13 @@ MMD anime models are typically modeled with concave (sunken) eye geometry, causi
 | ![Standard Eye](images/eye_default.png) | ![Convex Normal Eye](images/eye_convex.png) |
 
 ### Spectral Chromatic Dispersion (`SHADINGMODELID_GLASS`)
-* Wavelength-separated RGB refraction indexes ($IOR_R, IOR_G, IOR_B$) create realistic rainbow color fringing along glass edges, crystal jewelry, and lens elements.
+* Wavelength-separated RGB refraction indexes ($IOR_R, IOR_G, IOR_B$) create realistic rainbow color fringing along glass edges, spectacles, crystal jewelry, and lens elements.
+* Ray-MMD ReForge includes dedicated presets for thick refractive glass (`material_glass.fx`) and anti-reflective optical spectacles (`material_glasses.fx`).
+
+<p align="center">
+  <img src="images/glass_dispersion.png" alt="Spectral Chromatic Dispersion Showcase" width="700"/><br/>
+  <em>Rainbow chromatic aberration along refractive eyeglass lens edges and frames.</em>
+</p>
 
 ---
 
