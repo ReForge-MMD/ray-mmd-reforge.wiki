@@ -47,6 +47,10 @@ MMD anime models are typically modeled with concave (sunken) eye geometry, causi
   $$\mathbf{N}_{xy} = -\mathbf{N}_{xy}$$
 * Converts the flat/concave geometry into a convex refractive corneal dome with realistic spherical skylight reflections.
 
+| Standard Eye Shading (Concave Mesh) | ReForge Convex Normal (`CONVEX_NORMAL 1`) |
+| :---: | :---: |
+| ![Standard Eye](images/eye_default.png) | ![Convex Normal Eye](images/eye_convex.png) |
+
 ### Spectral Chromatic Dispersion (`SHADINGMODELID_GLASS`)
 * Wavelength-separated RGB refraction indexes ($IOR_R, IOR_G, IOR_B$) create realistic rainbow color fringing along glass edges, crystal jewelry, and lens elements.
 
