@@ -36,7 +36,11 @@ Ray-MMD ReForge combines physically based analytic light sources with cascaded s
 
 ### Screen-Space Contact Shadows
 * Configured via `CONTACT_SHADOW_QUALITY` in `ray.conf`.
-* Solves shadow detachment (*peter-panning*) by marching short screen-space rays directly towards the sun.
+* Solves shadow detachment (*peter-panning*) using **Hi-Z hierarchical screen-space raymarching** (`HiZ_TraceRayDetailed`).
+* **Key Features:**
+  * **Hierarchical Depth Stepping:** Rapidly traverses empty screen space and refines steps near contact geometry.
+  * **Dual-Hemisphere Terminator Fade:** Eliminates false wall / silhouette shadow detachment artifacts on curved surfaces.
+  * **Slope-Scaled Normal Bias:** Completely prevents self-shadow acne on thin geometry.
 * Grounds characters and creates sharp micro-shadows under eyelashes, nostrils, hair strands over the forehead, and shoes on the ground.
 
 | Disabled (`CONTACT_SHADOW_QUALITY 0`) | Enabled (`CONTACT_SHADOW_QUALITY 2`) | Debug Raymarch Buffer |

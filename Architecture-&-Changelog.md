@@ -43,6 +43,26 @@ graph TD
 
 ## 3. Version History
 
+### v1.11.0
+* **Hi-Z Hierarchical Contact Shadows:** Complete rewrite using hierarchical depth traversal (`HiZ_TraceRayDetailed`), slope-scaled normal bias, and dual-hemisphere terminator fade (zero false wall artifacts).
+* **Modular SSGI & Progressive Hi-Z LOD Gather:** Decoupled trace, filter, and resolve passes with multi-scale Hi-Z pyramid raymarching and Jimenez multi-bounce indirect illumination.
+* **SSGI Visibility Masking Pass:** Dedicated `SSGIVisibilityMap` offscreen target with 11 mask presets (`Shadow/SSGI visibility 0.0.fx` ... `1.0.fx`) to eliminate unwanted bounce light from emissive/anime eyes.
+* **Multi-Scale Hi-Z HBAO & SSDO:** Direct MIP sampling from Hi-Z depth targets with sequential temporary register accumulation (<10 registers, resolving SM 3.0 X4505 limit).
+* **Physical SSSS Translucency & Geometric Depth-Thickness:** Henyey-Greenstein forward transmission lobe, multi-spectral flesh absorption, and screen-space geometric thickness measurement along light rays.
+* **Normal-Preserving Bilateral SSSS Filter:** Protects fine facial features (creases, eyelids, nostrils) from cross-boundary skin blur.
+* **5-Tap Catmull-Rom Bicubic TAA:** Unreal Engine 5 standard temporal anti-aliasing reconstruction with Karis HDR anti-firefly luma weighting.
+* **Karis 13-Tap Anti-Firefly Bloom Downsampling:** 5 overlapping bilinear box filter groups eliminating specular shimmering and sparkling on metal and jewelry.
+* **Atmospheric & Volumetric IGN Dithering:** Interleaved Gradient Noise anti-banding jitter across all godrays, sky fogs, and volumetric cube/sphere haze.
+* **Debug Controller Refactoring:** Moved `DebugController.fx` to project root for seamless native MME include path resolution.
+
+### v1.10.1
+* **Hi-Z Pyramid Integration:** Consolidated conservative min-depth pyramid generation for screen-space effects.
+* **Hair & Skin BRDF Refinements:** Minor energy conservation fixes and stability tuning.
+
+### v1.10.0
+* **Modular Hi-Z Traversal Engine:** Clean-room hierarchical depth ray traversal architecture.
+* **Optimized G-Buffer Packing:** Channel remapping and precision upgrades for SM 3.0 compatibility.
+
 ### v1.9.0
 * **SSGI 2.0:** Dual-mode Global Illumination with 75m world reach, 180-degree Lambertian wrap, and photometric soft-knee compression.
 * **Dual-Lobe Skin Specular:** MetaHuman/UE5 dual-specular lobe model.

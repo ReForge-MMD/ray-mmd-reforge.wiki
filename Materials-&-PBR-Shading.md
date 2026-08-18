@@ -21,11 +21,14 @@ Ray-MMD ReForge is a Physically Based Rendering (PBR) engine utilizing metallic-
 
 ## 2. Specialized Shading Features
 
-### Dual-Lobe Skin Specular (`SHADINGMODELID_SKIN`)
-Ray-MMD ReForge replaces standard single-specular skin with a dual-layer GGX model:
+### Dual-Lobe Skin Specular & Physical SSSS (`SHADINGMODELID_SKIN`)
+Ray-MMD ReForge replaces standard single-specular skin with a dual-layer GGX model and physical subsurface scattering:
 * **Dermis Lobe (85% energy):** Broad roughness distribution simulating subcutaneous scatter.
 * **Epidermis Moisture Lobe (15% energy):** Sharp microfacet sheen simulating surface oil and moisture.
-* **Melanin & Hemoglobin Absorption:** Indirect SSGI light is attenuated on skin surfaces to prevent unnatural glowing.
+* **Henyey-Greenstein Forward Transmission:** Simulates translucent backlight bleed through ears, nostrils, and fingers.
+* **Multi-Spectral Flesh Absorption Profile:** Wavelength-separated attenuation (`float3(1.0, 0.36, 0.10)`) mimics red light penetration through hemoglobin and deep dermis.
+* **Screen-Space Depth-Thickness Measurement:** Samples the screen-space depth buffer along incoming light rays to measure actual mesh thickness, naturally blocking translucency on thick bone/tissue while letting thin cartilage glow.
+* **Normal-Preserving Bilateral SSSS Filter:** Protects fine facial contours (eyelids, creases, nostrils) from cross-boundary blur bleeding.
 
 <p align="center">
   <img src="images/skin_dual_lobe.png" alt="Dual-Lobe Skin Specular Showcase" width="700"/>

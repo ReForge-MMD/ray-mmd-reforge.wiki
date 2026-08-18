@@ -53,3 +53,20 @@ SSGI 2.0 eliminates classic screen-space GI artifacts through three architectura
 1. **Interleaved Gradient Noise (IGN):** Replaces pseudo-random white noise with screen-space blue-noise dithering for clean spatial distribution.
 2. **Staggered Step Jitter:** Every ray along a direction samples depth at quadratic staggered intervals, completely dissolving concentric ring banding.
 3. **Bilateral Depth-Plane & Normal Filtering:** The 2-pass spatial blur filter weights samples by plane distance ($|\mathbf{N} \cdot (\mathbf{P} - \mathbf{P}_0)|$) and normal cosine, preventing color bleeding across geometric edges and character silhouettes.
+
+---
+
+## SSGI Visibility Masking (`SSGIVisibilityMap`)
+
+When `GI_ENABLE > 0`, Ray-MMD ReForge exposes a dedicated **`SSGIVisibilityMap`** tab in the MMD MMEffect mapping window (identical to `SSAO` and `SSR` visibility controls).
+
+### Purpose
+* **Prevent Unwanted Emitter Bleed:** Anime eyes and stylized models often use slight emissive properties (`emissiveIntensity = 0.15`) so pupils don't go pitch black in cast shadows. The SSGI visibility mask stops these emissive elements from acting as giant light bulbs that bleed bright bounce light onto the surrounding face.
+* **Prevent Receiver Over-Brightening:** Masked objects do not receive ambient indirect room illumination, preserving stylized anime color palettes.
+
+### How to Use
+1. Open the **MMEffect** window in MMD.
+2. Switch to the **`SSGIVisibilityMap`** tab.
+3. Select your model's eye or accessory subsets.
+4. Right-click and assign **`Shadow/SSGI visibility 0.0.fx`** (or partial visibility presets `0.1.fx` to `0.9.fx`).
+
