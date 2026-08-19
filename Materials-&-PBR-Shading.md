@@ -63,9 +63,50 @@ MMD anime models are typically modeled with concave (sunken) eye geometry, causi
   <em>Rainbow chromatic aberration along refractive eyeglass lens edges and frames.</em>
 </p>
 
+### Thin-Film Wave Interference (`SHADINGMODELID_CLEAR_COAT` Iridescence)
+* Implements multi-spectral Airy wave interference equations inside ClearCoat materials.
+* Ideal for pearlescent automotive paints, soap bubbles, beetle shells, and crystal coatings:
+  * `customA`: ClearCoat coat smoothness ($0.95 - 0.98$).
+  * `customB.r`: Film optical thickness (nm).
+  * `customB.g`: Film layer index of refraction (IOR).
+  * `customB.b`: Spectral interference blend factor.
+
+### Geometric Specular AA (Toksvig / Kaplanyan)
+* Calculates screen-space geometric normal variance ($\sigma^2 = \|\nabla N\|^2$) using hardware `ddx(N)` and `ddy(N)`.
+* Filters microfacet roughness values at distance, completely eliminating high-frequency specular aliasing and shimmering on hair strands, chainmail, and jewelry.
+
 ---
 
-## 3. Customizing Material Files
+## 3. 🍃 Procedural Vegetation & Foliage Wind Engine (`Materials/Foliage/`)
+
+Ray-MMD ReForge includes a built-in **World Position Offset (WPO) Procedural Wind Engine** inside the vertex shader (`Materials/material_common_2.0.fxsub`). It breathes life into static backgrounds without requiring physical bones or PMX rigging:
+
+| Material Preset | Wind Type ID | Behavior & Use Case |
+| :--- | :---: | :--- |
+| **`material_leaves_tree.fx`** | `0` | **Tree Foliage & Canopy:** Multi-octave primary branch sway combined with rapid high-frequency UV leaf flutter. |
+| **`material_grass.fx`** | `1` | **Grass & Meadows:** Base anchored at ground level ($y=0$), quadratic flexible deflection towards blade tips. |
+| **`material_vines.fx`** | `2` | **Vines & Hanging Ivy:** Top anchored to arches/columns, lower tendrils swing smoothly like a pendulum. |
+| **`material_palm.fx`** | `3` | **Palm & Broad Fronds:** Undulating stem flexing with aerodynamic normal-based edge flapping. |
+
+### Configuring Wind Parameters
+Every foliage material exposes intuitive physical controls:
+```hlsl
+#define WIND_ENABLE 1
+#define WIND_TYPE 0 // 0: Trees, 1: Grass, 2: Vines, 3: Palm
+
+const float  windSpeed = 1.3;                       // Overall breeze/gust speed
+const float  windStrength = 0.18;                   // Sway amplitude
+const float  windFrequency = 0.45;                  // Spatial wavelength across world space
+const float3 windDirection = float3(1.0, 0.15, 0.4);// Wind vector (X, Y, Z)
+const float  windTurbulence = 0.35;                 // High-frequency micro leaf flutter
+```
+
+> [!TIP]
+> Because Ray-MMD ReForge is a Deferred Renderer, **sun shadows, Hi-Z contact shadows, reflections, and SSGI light bounces automatically animate in real-time** together with the moving leaves!
+
+---
+
+## 4. Customizing Material Files
 
 Every material `.fx` file exposes clean parameters:
 

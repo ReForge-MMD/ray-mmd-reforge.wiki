@@ -44,12 +44,15 @@ graph TD
 ## 3. Version History
 
 ### v1.11.0
+* **Procedural Vegetation & Foliage Wind Engine:** Real-time World Position Offset (WPO) vertex wind animation system built directly into `material_common_2.0.fxsub` with zero rigging/physics requirements. Includes 4 specialized presets in `Materials/Foliage/` (`material_leaves_tree.fx`, `material_grass.fx`, `material_vines.fx`, `material_palm.fx`). All shadows, depth, reflections, and SSGI light bounces animate synchronously.
 * **Geometric Normal Variance Specular Anti-Aliasing:** Toksvig / Kaplanyan microfacet filtering via screen-space normal derivatives (`ddx`/`ddy`), eliminating specular flickering and pixel crawling on hair, jewelry, and detailed meshes.
 * **Directional Bent-Normal Specular Occlusion:** Cone-traced directional ambient occlusion (Lagarde/Frostbite 2014) for IBL/SSR, preventing sky reflections from glowing inside crevices and clothing folds.
 * **Thin-Film Wave Interference & Iridescence:** Airy multi-spectral optical phase shift for `ClearCoat` materials (`material_carpaint.fx`), creating realistic rainbow pearlescence and soap bubble/oil sheen effects.
 * **Hi-Z Hierarchical Contact Shadows:** Complete rewrite using hierarchical depth traversal (`HiZ_TraceRayDetailed`), slope-scaled normal bias, and dual-hemisphere terminator fade (zero false wall artifacts).
-* **Modular SSGI & Progressive Hi-Z LOD Gather:** Decoupled trace, filter, and resolve passes with multi-scale Hi-Z pyramid raymarching and Jimenez multi-bounce indirect illumination.
+* **Modular SSGI & Progressive Hi-Z LOD Gather:** Decoupled trace, filter, and resolve passes with multi-scale Hi-Z pyramid raymarching, up to 75m world radius, and Jimenez multi-bounce indirect illumination.
 * **SSGI Visibility Masking Pass:** Dedicated `SSGIVisibilityMap` offscreen target with 11 mask presets (`Shadow/SSGI visibility 0.0.fx` ... `1.0.fx`) to eliminate unwanted bounce light from emissive/anime eyes.
+* **Physically Based Dermal Absorption Profile:** Calibrated skin albedo reflectance and soft-knee photometric compression to eliminate unnatural fluorescent skin glow in bright GI scenarios.
+* **Calibrated Eye Emissive & Socket Occlusion Isolation:** Restored expressive 0.85 eye iris self-illumination while exempting eye materials from deep orbital cavity SSDO darkening.
 * **Multi-Scale Hi-Z HBAO & SSDO:** Direct MIP sampling from Hi-Z depth targets with sequential temporary register accumulation (<10 registers, resolving SM 3.0 X4505 limit).
 * **Physical SSSS Translucency & Geometric Depth-Thickness:** Henyey-Greenstein forward transmission lobe, multi-spectral flesh absorption, and screen-space geometric thickness measurement along light rays.
 * **Normal-Preserving Bilateral SSSS Filter:** Protects fine facial features (creases, eyelids, nostrils) from cross-boundary skin blur.
