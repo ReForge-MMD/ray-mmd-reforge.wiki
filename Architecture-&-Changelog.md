@@ -43,6 +43,28 @@ graph TD
 
 ## 3. Version History
 
+### v1.13.0
+* **Tinted Glass Presets:** `material_glass_color.fx`, `material_glasses_color.fx`, and `material_plastic_color.fx` inherit the MMD material diffuse color into transmission (`ALBEDO_MAP_APPLY_DIFFUSE`), with hue-preserving `GLASS_TINT_EXPONENT` compression (0.25) so colored glass stays strongly transparent.
+* **Unified Alpha Cutout Threshold (0.5):** All deferred passes (`main_ex_alpha`, `main_ex_mask`, `main_ex_noalpha`, `main_ex_with_sphmap`) now use one `ALPHA_THRESHOLD 0.5` — pixels with alpha ≥ 0.5 render as opaque cutouts through the full deferred path (SSR, GI, and shadows apply to them) instead of falling into the forward-blended pass with its sorting artifacts.
+* **Wetness Ordered-Dither Alpha Clipping:** The Wetness subsystem modulates its cutout threshold per pixel with Interleaved Gradient Noise (`AlphaDither` over VPOS) — semi-transparent texels near the threshold dissolve into a stochastic screen-door pattern instead of clipping along hard geometry edges.
+
+### v1.12.0
+* **Rough Specular GI (`SSGI_SPECULAR_GI`):** Reuses the denoised GI radiance as a Fresnel(F0)-weighted indirect specular term, filling colored indirect reflections on rough surfaces where mirror SSR misses and the IBL cubemap is too blurry. Automatically off for skin, glass, and emissive materials.
+* **Hi-Z Traced Glass Refraction (`GLASS_REFRACTION`):** Refracted rays are traced through the Hi-Z depth pyramid to the true background point, falling back to the flat screen-offset path on miss. Fully independent of GI/SSR — it builds its own Hi-Z pyramid when neither feature is active.
+* **Depth-Validated TAA History (`AA_QUALITY 6`):** Stores per-frame linear depth in a second render target and rejects stale history when the reprojected point mismatches what was visible last frame, killing ghosting on moving models and disocclusions.
+* **Outdoor Sky Radiance Gather:** SSGI rays escaping towards the background gather skybox radiance at ray termination for smooth ambient fill; temporal phase dither activates only under TAA, static spatial dither keeps SMAA/FXAA modes stable.
+* **Multi-Bounce Quadratic AO Attenuation:** AO² curve applied to multi-bounce GI diffuse irradiance — HBAO contact shadows can darken corners deeply without GI wash-out.
+* **Banding & Self-Illumination Fixes:** White-noise hash jitter replaces IGN (whose fixed diagonal gradient survived the bilateral filter as banding without temporal accumulation), positive hemisphere cosine threshold eliminates coplanar floor self-sampling rings, jitters sky-fallback tap distances, samples MMD background via `ScnSamp` on sky pixels, and widens the indirect-mode denoiser.
+* **Optimized Hi-Z SSR & BRDF Energy Conservation:** View-space near-plane ray clipping, roughness-adaptive initial mip level, temporal dither for contact reflections, cross-bilateral geometry-aware (depth/normal) roughness pre-filtering, and analytical multi-scattering energy compensation in `SpecularBRDF_GGX`.
+* **Scale-Invariant Separable SSSS:** Kernel-relative world-space tolerance and a 16px blur kernel clamp keep subsurface scattering correct on macro-shot miniatures; guards `normalize()` NaN and marches translucency thickness probes past sky holes.
+* **Physical Dermal Reflectance & Bounded Skin GI Emission:** Skin albedo clamped to real dermal reflectance (10–45%) once in `DecodeGbuffer` so every consumer (direct, IBL, SSS, GI) stays physical; additive SSS capped to incident irradiance (`SKIN_SSS_ENERGY_BUDGET`), IBL cavity light-bleed bounded (5.5x → 0.8x), skin bounce emission suppressed to 12% (`SKIN_GI_EMISSION_SCALE`), and scattered skin AO unified under `SKIN_AO_STRENGTH`.
+* **New Debug Controller Morphs:** `SSGIEmissiveBoost`, `SSGIModeGain`, and `SSGISkyLight` tuning knobs (stock at 0) in the Other panel, plus the previously dormant SSGI cone angle now wired to the gather radius.
+* **Hair Whorl Fix:** Anisotropic tangent degeneracy at the hair crown resolved.
+
+### v1.11.1
+* **Hi-Z SSR Stabilization:** Near-plane ray endpoint clamping (Z ≥ 0.05) eliminates negative-W projective inversions; adaptive mip-texel DDA stepping removes cell boundary oscillation and horizontal scanline noise; symmetric 2×2 box reduction offsets stop cumulative spatial drift across mip levels; smooth Hermite confidence weighting preserves grazing and downward-tilted floor reflections; blur kernel scale guarded against division by zero.
+* **Decoupled Occlusion:** SSAO/HBAO no longer depend on the Hi-Z buffer, resolving reflection banding and specular occlusion cutouts.
+
 ### v1.11.0
 * **Procedural Vegetation & Foliage Wind Engine:** Real-time World Position Offset (WPO) vertex wind animation system built directly into `material_common_2.0.fxsub` with zero rigging/physics requirements. Includes 4 specialized presets in `Materials/Foliage/` (`material_leaves_tree.fx`, `material_grass.fx`, `material_vines.fx`, `material_palm.fx`). All shadows, depth, reflections, and SSGI light bounces animate synchronously.
 * **Geometric Normal Variance Specular Anti-Aliasing:** Toksvig / Kaplanyan microfacet filtering via screen-space normal derivatives (`ddx`/`ddy`), eliminating specular flickering and pixel crawling on hair, jewelry, and detailed meshes.

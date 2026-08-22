@@ -35,14 +35,27 @@ Configured via `GI_ENABLE` in `ray.conf`:
 
 ---
 
+## Rough Specular GI (`SSGI_SPECULAR_GI`)
+
+Since v1.12.0, the denoised GI radiance is reused as a **Fresnel(F0)-weighted rough specular indirect term**. It fills colored indirect reflections on rough surfaces where mirror-only SSR misses and the IBL cubemap is too blurry — e.g. a red wall softly reflecting in a matte floor.
+
+* Enabled via `SSGI_SPECULAR_GI 1` in `ray.conf` (default).
+* Automatically disabled for skin, glass, and emissive materials.
+* The SSGI gather cone angle now directly controls the specular gather radius.
+
+---
+
 ## Real-Time Control via `ray_controller.pmx`
 
 You can control Global Illumination dynamically in MMD without modifying code:
 
-| Morph Slider | Description |
-| :--- | :--- |
-| **`SSGI+`** | Boosts global illumination radiance multiplier (up to $3.0\times$). |
-| **`SSGI-`** | Decreases global illumination strength down to zero. |
+| Morph Slider | Panel | Description |
+| :--- | :--- | :--- |
+| **`SSGI+`** | Main | Boosts global illumination radiance multiplier (up to $3.0\times$). |
+| **`SSGI-`** | Main | Decreases global illumination strength down to zero. |
+| **`SSGIEmissiveBoost`** | Other | Scales emissive contribution to GI bounce (stock 0). |
+| **`SSGIModeGain`** | Other | Extra gain on top of the selected GI mode (stock 0). |
+| **`SSGISkyLight`** | Other | Weights the outdoor sky radiance gathered at ray termination (stock 0). |
 
 ---
 
@@ -50,9 +63,9 @@ You can control Global Illumination dynamically in MMD without modifying code:
 
 SSGI 2.0 eliminates classic screen-space GI artifacts through three architectural techniques:
 
-1. **Interleaved Gradient Noise (IGN):** Replaces pseudo-random white noise with screen-space blue-noise dithering for clean spatial distribution.
-2. **Staggered Step Jitter:** Every ray along a direction samples depth at quadratic staggered intervals, completely dissolving concentric ring banding.
-3. **Bilateral Depth-Plane & Normal Filtering:** The 2-pass spatial blur filter weights samples by plane distance ($|\mathbf{N} \cdot (\mathbf{P} - \mathbf{P}_0)|$) and normal cosine, preventing color bleeding across geometric edges and character silhouettes.
+1. **Adaptive Jitter:** Rays use white-noise hash jitter with static spatial dithering in SMAA/FXAA modes, and temporal phase dithering when TAA (`AA_QUALITY 6`) is active. (Interleaved Gradient Noise remains in use for godrays, fog, and wetness dithering, but was replaced for SSGI in v1.12.0 — its fixed diagonal gradient survived the bilateral filter as visible banding without temporal accumulation.)
+2. **Staggered Step Jitter:** Every ray along a direction samples depth at quadratic staggered intervals, dissolving concentric ring banding; a positive hemisphere cosine threshold eliminates coplanar self-illumination rings.
+3. **Bilateral Depth-Plane & Normal Filtering:** The 2-pass spatial blur filter weights samples by plane distance ($|\mathbf{N} \cdot (\mathbf{P} - \mathbf{P}_0)|$) and normal cosine, preventing color bleeding across geometric edges and character silhouettes. Edge-stopping weights are shared with SSR via `BilateralCommon.fxsub`.
 
 ---
 

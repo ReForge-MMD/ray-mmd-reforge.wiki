@@ -28,7 +28,9 @@ Ray-MMD ReForge replaces standard single-specular skin with a dual-layer GGX mod
 * **Henyey-Greenstein Forward Transmission:** Simulates translucent backlight bleed through ears, nostrils, and fingers.
 * **Multi-Spectral Flesh Absorption Profile:** Wavelength-separated attenuation (`float3(1.0, 0.36, 0.10)`) mimics red light penetration through hemoglobin and deep dermis.
 * **Screen-Space Depth-Thickness Measurement:** Samples the screen-space depth buffer along incoming light rays to measure actual mesh thickness, naturally blocking translucency on thick bone/tissue while letting thin cartilage glow.
+* **Scale-Invariant Scattering:** The SSSS blur kernel is clamped (16px) with kernel-relative world-space tolerance, so macro shots of miniature models keep correct scatter radius; translucency probes march past sky holes and NaN guards protect view-facing normals.
 * **Normal-Preserving Bilateral SSSS Filter:** Protects fine facial contours (eyelids, creases, nostrils) from cross-boundary blur bleeding.
+* **Physical Energy Budget:** Skin albedo is clamped to real dermal reflectance (10–45%) so direct light, IBL, SSS, and GI all stay physical; additive SSS is capped to incident irradiance (`SKIN_SSS_ENERGY_BUDGET`), IBL cavity light-bleed is bounded, skin bounce emission is suppressed (`SKIN_GI_EMISSION_SCALE`), and scattered skin AO is unified under `SKIN_AO_STRENGTH`.
 
 <p align="center">
   <img src="images/skin_dual_lobe.png" alt="Dual-Lobe Skin Specular Showcase" width="700"/>
@@ -54,9 +56,14 @@ MMD anime models are typically modeled with concave (sunken) eye geometry, causi
 | :---: | :---: |
 | ![Standard Eye](images/eye_default.png) | ![Convex Normal Eye](images/eye_convex.png) |
 
-### Spectral Chromatic Dispersion (`SHADINGMODELID_GLASS`)
+### Spectral Chromatic Dispersion & Hi-Z Traced Refraction (`SHADINGMODELID_GLASS`)
 * Wavelength-separated RGB refraction indexes ($IOR_R, IOR_G, IOR_B$) create realistic rainbow color fringing along glass edges, spectacles, crystal jewelry, and lens elements.
+* **Hi-Z Traced Refraction (`GLASS_REFRACTION 1`):** The refracted ray is traced through the Hi-Z depth pyramid to the true background point instead of using a flat screen-space offset, falling back to the flat path on miss. Fully independent of GI/SSR — enable it on its own anytime.
 * Ray-MMD ReForge includes dedicated presets for thick refractive glass (`material_glass.fx`) and anti-reflective optical spectacles (`material_glasses.fx`).
+* **Tinted presets** inherit the MMD material diffuse color into transmission: `material_glass_color.fx`, `material_glasses_color.fx`, and `material_plastic_color.fx`. `GLASS_TINT_EXPONENT` (0.25) compresses the tint towards white with hue preserved, so colored glass stays strongly transparent.
+
+### Unified Alpha Cutout (0.5)
+All passes share a single alpha cutout threshold of 0.5: pixels with alpha ≥ 0.5 render as opaque cutouts through the full deferred path — so SSR, GI, and shadows apply to them correctly instead of pushing them into the forward-blended pass with its sorting artifacts. In the Wetness subsystem the threshold is additionally modulated per pixel by Interleaved Gradient Noise, dissolving semi-transparent texels into a stochastic screen-door pattern rather than clipping along hard geometry edges.
 
 <p align="center">
   <img src="images/glass_dispersion.png" alt="Spectral Chromatic Dispersion Showcase" width="700"/><br/>

@@ -22,11 +22,17 @@
 // 6 : 12 directions * 12 samples
 // 7 : 16 directions * 16 samples
 #define GI_QUALITY 3
+
+// Specular GI (Fresnel-weighted indirect specular from denoised GI radiance)
+// 0 : Disabled
+// 1 : Enable
+#define SSGI_SPECULAR_GI 1
 ```
 
 * **`GI_ENABLE 1 (Accent)`:** Ideal for outdoor scenes and stylized projects where only local micro-bounces and emissive neon glow are needed.
 * **`GI_ENABLE 2 (Indirect)`:** Ideal for indoor scenes, rooms, and high-fidelity cinematic rendering with wide diffuse bouncing across the environment.
 * **`GI_QUALITY`:** Controls angular direction count and radial step count. Quality 3 offers a sweet spot between performance and fidelity.
+* **`SSGI_SPECULAR_GI 1`:** Fills colored indirect reflections on rough surfaces where mirror SSR misses and the IBL cubemap is too blurry. Automatically disabled for skin, glass, and emissive materials.
 
 ---
 
@@ -53,18 +59,27 @@
 
 ---
 
-## 3. Screen Space Reflections (Hi-Z SSR)
+## 3. Screen Space Reflections (Hi-Z SSR) & Glass Refraction
 
 ```hlsl
 // Screen Space Reflection (Hi-Z Screen-Space Reflections)
-// 0 : None
+// Experimental: suitable for local, rough reflections only. Screen-space data
+// cannot reflect off-screen or hidden geometry; a mirror floor may show gaps
+// and distortions. Disabled by default for stable rendering.
+// 0 : Disabled
 // 1 : 8 samples
 // 2 : 16 samples
-// 3 : 32 samples   (Default)
-#define SSR_QUALITY 3
+// 3 : 32 samples
+#define SSR_QUALITY 0
+
+// Screen-Space Refraction for glass materials (SHADINGMODELID_GLASS).
+// 0 : Disabled (flat screen-offset refraction)
+// 1 : Enable
+#define GLASS_REFRACTION 1
 ```
 
-* Ray-MMD ReForge uses a 10-level conservative hierarchical depth pyramid. `SSR_QUALITY 3` enables 64 DDA raymarch iterations with 5-tap Gaussian roughness pyramid filtering.
+* Ray-MMD ReForge uses a 10-level conservative hierarchical depth pyramid. `SSR_QUALITY 3` enables 32 Hi-Z raymarch iterations with 5-tap Gaussian roughness pyramid filtering.
+* **`GLASS_REFRACTION 1`:** Traces the refracted ray through the Hi-Z depth pyramid to find the true background point instead of a flat screen-space offset, falling back to the flat path on miss. Fully independent of GI/SSR — it builds its own Hi-Z pyramid when neither `GI_ENABLE` nor `SSR_QUALITY` is active.
 
 ---
 
@@ -86,22 +101,23 @@
 ```hlsl
 // Sun Shadow Quality (Cascaded Shadow Maps)
 // 0 : None
-// 1 : 1024x1024 * 1 (Low)
-// 2 : 2048x2048 * 2 (Medium)
-// 3 : 2048x2048 * 3 (High - Default)
-// 4 : 2048x2048 * 4 (Ultra)
-#define SUN_SHADOW_QUALITY 3
+// 1 : Low    ( 512 * 4)
+// 2 : Medium (1024 * 4)  (Default)
+// 3 : High   (2048 * 4)
+// 4 : boom!  (4096 * 4)
+// 5 : boom!! (8192 * 4)
+#define SUN_SHADOW_QUALITY 2
 
-// Contact Shadows
-// 0 : None
-// 1 : 8 samples
-// 2 : 16 samples   (Default)
-// 3 : 32 samples
-#define CONTACT_SHADOW_QUALITY 2
+// Contact Shadows (Screen-Space Contact Shadows)
+// 0 : Disabled
+// 1 : Enabled (32 samples)
+// 2 : Enabled (64 samples)
+// 3 : Enabled (128 samples)  (Default)
+#define CONTACT_SHADOW_QUALITY 3
 ```
 
-* **`SUN_SHADOW_QUALITY 3`:** Configures 3 depth cascades with optimized PCF gradients to eliminate staircasing on distant geometry.
-* **`CONTACT_SHADOW_QUALITY`:** Casts short screen-space micro-shadows directly towards the sun to fix peter-panning under eyelashes, hair strands, and shoes.
+* **`SUN_SHADOW_QUALITY`:** Configures cascaded depth maps with optimized PCF gradients to eliminate staircasing on distant geometry.
+* **`CONTACT_SHADOW_QUALITY`:** Casts short screen-space micro-shadows directly towards the sun to fix peter-panning under eyelashes, hair strands, and shoes. Penumbra softening is distance-adaptive since v1.12.0.
 
 ---
 
@@ -144,7 +160,12 @@
 // Anti-Aliasing Mode
 // 0 : None
 // 1 : FXAA
-// 2 : SMAA
-// 3 : TAA (Temporal Anti-Aliasing)
+// 2 : SMAAx1-medium
+// 3 : SMAAx1-high  (Default)
+// 4 : SMAAx2-medium
+// 5 : SMAAx2-high
+// 6 : TAA (Temporal Anti-Aliasing)
 #define AA_QUALITY 3
 ```
+
+* **`AA_QUALITY 6 (TAA)`:** 5-tap Catmull-Rom bicubic history reconstruction with Karis luma weighting. Since v1.12.0 the history is depth-validated: per-frame linear depth is stored alongside color and stale history is rejected when the reprojected point mismatches what was visible last frame, eliminating ghosting on moving models and disocclusions. TAA also unlocks temporal phase dithering in SSGI for cleaner accumulation.
