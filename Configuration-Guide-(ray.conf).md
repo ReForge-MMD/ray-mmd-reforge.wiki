@@ -110,14 +110,14 @@
 
 // Contact Shadows (Screen-Space Contact Shadows)
 // 0 : Disabled
-// 1 : Enabled (32 samples)
-// 2 : Enabled (64 samples)
-// 3 : Enabled (128 samples)  (Default)
+// 1 : Enabled ( 8 steps)
+// 2 : Enabled (12 steps)
+// 3 : Enabled (16 steps)  (Default)
 #define CONTACT_SHADOW_QUALITY 3
 ```
 
 * **`SUN_SHADOW_QUALITY`:** Configures cascaded depth maps with optimized PCF gradients to eliminate staircasing on distant geometry.
-* **`CONTACT_SHADOW_QUALITY`:** Casts short screen-space micro-shadows directly towards the sun to fix peter-panning under eyelashes, hair strands, and shoes. Penumbra softening is distance-adaptive since v1.12.0.
+* **`CONTACT_SHADOW_QUALITY`:** Casts short screen-space micro-shadows directly towards the sun to fix peter-panning under eyelashes, hair strands, and shoes. Since v1.15.0 it uses a flat jittered linear march with a penetration-based penumbra, and the trace range scales with camera distance up to 1.5 view-space units so micro-occlusion reads near sun-shadow darkness.
 
 ---
 

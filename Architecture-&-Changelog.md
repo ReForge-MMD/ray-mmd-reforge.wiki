@@ -43,6 +43,21 @@ graph TD
 
 ## 3. Version History
 
+### v1.15.0
+* **Strengthened Contact Shadows:** Decoupled from the Hi-Z traversal into a flat jittered linear march over a dual depth surface (freeing ps_3_0 temp registers in every lighting pass that inlines it); the trace range was lengthened 3× (up to 1.5 view-space units) with high-exponent visibility so micro-occlusion reads near sun-shadow darkness at typical camera distances, and occlusion now scales continuously with ray penetration — giving shadow edges a real penumbra instead of a frozen diagonal dither line.
+* **Calibrated Skin GI Bounce:** Skin's emitter contribution is clamped to a gain-invariant reference level (`SKIN_GI_EMISSION_SCALE 0.04`) — boosting SSGI fills the room without amplifying skin into a light source, while skin-to-skin bounce still scales — and skin reception dropped its extra Reinhard compression, so SSGI+ lights skin as linearly as every other surface.
+* **Sane SSS Defaults & Grounded Skin:** Fixed the swapped `mSSSSIntensityMin/Max` controller defaults (restored Min 0.04 / Max 0.02, matching upstream) so `SSSS+`/`SSSS-` widen/narrow the kernel as documented, and raised `SKIN_AO_STRENGTH` to 0.75 so figures no longer glow in cast shadows and stay attached to contact occlusion.
+* **HDR Sky Fallback for SSGI:** Sky radiance gathered at ray termination now samples the `EnvLightMap` HDR environment projection (instead of the LDR tonemapped scene background) via 4 jittered taps with a stronger, `SSGISkyLight`-scaled weight — a small bright keyhole such as a window now fills the room instead of collapsing into a single streak.
+* **Removed Legacy Matcap Layer:** The optional matcap highlight — the last remaining feature of the upstream forward layer — was redundant under deferred PBR specular + IBL and has been dropped; the Main pass is now purely the alpha cutout into the scene buffer.
+* **Stability:** Initialized diffuse/specular outputs in the area-light shadowless passes, preventing undefined values on the alpha path.
+
+### v1.14.0
+* **Forced-Transparency Presets:** `Materials/Transparent/material_force_transparent.fx` and `material_force_glass.fx` force the deferred transparent path on materials regardless of their source alpha — for models authored with opaque flags on see-through parts.
+* **Hardened Cel Shading:** CEL/Toon materials now evaluate through the terminator (deep-shadow band instead of a black back side with a hard line at nl = 0), take their band edges from geometry shadow only, harden incoming soft PCF/contact-shadow gradients, gate speculars into a crisp band keyed to the cel threshold, and luma-quantize IBL ambient to 1/4 steps so smooth ambient no longer breaks the bands.
+* **Suppression Presets Win Over Exclusion Clips:** SSGI/SSAO/SSR visibility presets ≤ 0 now take effect on additive-blended and sub-0.01-alpha pixels that the exclusion clips previously skipped — suppressed materials no longer receive GI or act as GI emitters (e.g. emissive eyes glowing in dark scenes).
+* **SSS Energy Budget Raised to 1.4:** Artistic glow headroom for the additive scatter term.
+* **Compiler & Stability Fixes:** Split the directional-light G-buffer decode into two stages to bring `LightSourcePS` back under the ps_3_0 temp-register budget (X4505), repaired Hi-Z includes broken by MME main-fx-relative paths, `[flatten]`-guarded `ShadingMaterial` for gradient legality, and initialized diffuse outputs in shadowless light passes.
+
 ### v1.13.0
 * **Tinted Glass Presets:** `material_glass_color.fx`, `material_glasses_color.fx`, and `material_plastic_color.fx` inherit the MMD material diffuse color into transmission (`ALBEDO_MAP_APPLY_DIFFUSE`), with hue-preserving `GLASS_TINT_EXPONENT` compression (0.25) so colored glass stays strongly transparent.
 * **Unified Alpha Cutout Threshold (0.5):** All deferred passes (`main_ex_alpha`, `main_ex_mask`, `main_ex_noalpha`, `main_ex_with_sphmap`) now use one `ALPHA_THRESHOLD 0.5` — pixels with alpha ≥ 0.5 render as opaque cutouts through the full deferred path (SSR, GI, and shadows apply to them) instead of falling into the forward-blended pass with its sorting artifacts.

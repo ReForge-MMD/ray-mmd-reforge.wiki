@@ -55,7 +55,7 @@ You can control Global Illumination dynamically in MMD without modifying code:
 | **`SSGI-`** | Main | Decreases global illumination strength down to zero. |
 | **`SSGIEmissiveBoost`** | Other | Scales emissive contribution to GI bounce (stock 0). |
 | **`SSGIModeGain`** | Other | Extra gain on top of the selected GI mode (stock 0). |
-| **`SSGISkyLight`** | Other | Weights the outdoor sky radiance gathered at ray termination (stock 0). |
+| **`SSGISkyLight`** | Other | Weights the HDR sky radiance gathered at ray termination — sampled from the `EnvLightMap` environment projection (stock 0). |
 
 ---
 
@@ -83,3 +83,12 @@ When `GI_ENABLE > 0`, Ray-MMD ReForge exposes a dedicated **`SSGIVisibilityMap`*
 3. Select your model's eye or accessory subsets.
 4. Right-click and assign **`Shadow/SSGI visibility 0.0.fx`** (or partial visibility presets `0.1.fx` to `0.9.fx`).
 
+### Emissive Materials
+
+Self-glowing (`emissive`) materials participate in the GI bounce and light their surroundings:
+
+| Emissive Bounce Disabled | Emissive Bounce Enabled |
+| :---: | :---: |
+| ![GI Emissive Off](images/gi_emissive_off.png) | ![GI Emissive On](images/gi_emissive_on_01.png) |
+
+*\*Note: In the previews above, the material visibility was set to `0.1`.*

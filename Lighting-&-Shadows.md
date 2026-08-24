@@ -36,12 +36,15 @@ Ray-MMD ReForge combines physically based analytic light sources with cascaded s
 
 ### Screen-Space Contact Shadows
 * Configured via `CONTACT_SHADOW_QUALITY` in `ray.conf`.
-* Solves shadow detachment (*peter-panning*) using **Hi-Z hierarchical screen-space raymarching** (`HiZ_TraceRayDetailed`).
+* Solves shadow detachment (*peter-panning*) with a short screen-space ray marched towards the light source.
 * **Key Features:**
-  * **Hierarchical Depth Stepping:** Rapidly traverses empty screen space and refines steps near contact geometry.
+  * **Flat Linear March:** A short, budget-friendly ray tuned for the lighting passes it inlines into (hierarchical stepping pays off only on long rays).
   * **Dual-Hemisphere Terminator Fade:** Eliminates false wall / silhouette shadow detachment artifacts on curved surfaces.
   * **Slope-Scaled Normal Bias:** Completely prevents self-shadow acne on thin geometry.
+  * **Penetration-Based Penumbra:** Occlusion scales continuously with ray penetration, giving shadow edges a soft, dither-free falloff.
 * Grounds characters and creates sharp micro-shadows under eyelashes, nostrils, hair strands over the forehead, and shoes on the ground.
+
+> **Note on screen-space limits:** Like all screen-space techniques (SSAO, SSR, SSGI), contact shadows only see geometry that is currently on screen and captured in the depth buffer. Off-screen or foreground occluders are invisible to the ray, so on rare camera angles an edge may fade or shift slightly. This is the normal trade-off of the technique — the same one behind every modern real-time renderer — and it blends seamlessly with the cascaded shadow maps, which handle all long-range shadows.
 
 | Disabled (`CONTACT_SHADOW_QUALITY 0`) | Enabled (`CONTACT_SHADOW_QUALITY 2`) | Debug Raymarch Buffer |
 | :---: | :---: | :---: |

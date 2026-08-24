@@ -30,7 +30,7 @@ Ray-MMD ReForge replaces standard single-specular skin with a dual-layer GGX mod
 * **Screen-Space Depth-Thickness Measurement:** Samples the screen-space depth buffer along incoming light rays to measure actual mesh thickness, naturally blocking translucency on thick bone/tissue while letting thin cartilage glow.
 * **Scale-Invariant Scattering:** The SSSS blur kernel is clamped (16px) with kernel-relative world-space tolerance, so macro shots of miniature models keep correct scatter radius; translucency probes march past sky holes and NaN guards protect view-facing normals.
 * **Normal-Preserving Bilateral SSSS Filter:** Protects fine facial contours (eyelids, creases, nostrils) from cross-boundary blur bleeding.
-* **Physical Energy Budget:** Skin albedo is clamped to real dermal reflectance (10–45%) so direct light, IBL, SSS, and GI all stay physical; additive SSS is capped to incident irradiance (`SKIN_SSS_ENERGY_BUDGET`), IBL cavity light-bleed is bounded, skin bounce emission is suppressed (`SKIN_GI_EMISSION_SCALE`), and scattered skin AO is unified under `SKIN_AO_STRENGTH`.
+* **Physical Energy Budget:** Skin albedo is clamped to real dermal reflectance (10–45%) so direct light, IBL, SSS, and GI all stay physical; additive SSS is capped to incident irradiance (`SKIN_SSS_ENERGY_BUDGET`), IBL cavity light-bleed is bounded, skin bounce emission is clamped to a gain-invariant reference level (`SKIN_GI_EMISSION_SCALE 0.04`) so boosted SSGI never turns skin into a light source, and scattered skin AO is unified under `SKIN_AO_STRENGTH` (0.75 since v1.15.0).
 
 <p align="center">
   <img src="images/skin_dual_lobe.png" alt="Dual-Lobe Skin Specular Showcase" width="700"/>
@@ -109,7 +109,7 @@ const float  windTurbulence = 0.35;                 // High-frequency micro leaf
 ```
 
 > [!TIP]
-> Because Ray-MMD ReForge is a Deferred Renderer, **sun shadows, Hi-Z contact shadows, reflections, and SSGI light bounces automatically animate in real-time** together with the moving leaves!
+> Because Ray-MMD ReForge is a Deferred Renderer, **sun shadows, screen-space contact shadows, reflections, and SSGI light bounces automatically animate in real-time** together with the moving leaves!
 
 ---
 
