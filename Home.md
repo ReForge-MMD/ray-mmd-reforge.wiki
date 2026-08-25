@@ -31,6 +31,7 @@ Ray-MMD ReForge modernizes the classic Ray-MMD architecture with state-of-the-ar
 | **[Configuration Reference](Configuration-Guide-(ray.conf))** | Detailed parameter reference for all features in `ray.conf`. |
 | **[Global Illumination (SSGI 2.0)](Global-Illumination-(SSGI-2.0))** | Operating modes (Accent vs Indirect), tuning intensity, and best practices. |
 | **[Materials & PBR Shading](Materials-&-PBR-Shading)** | Guide to Skin, Hair, Eye, Glass, Metal, Cloth, and Subsurface materials. |
+| **[Toon Shading](Toon-Shading)** | CEL / tone-based shading models, the Materials/Toon library, look grading knobs, and recommended config. |
 | **[Lighting & Shadows](Lighting-&-Shadows)** | Directional Sun, Point, Spot, Tube, Sphere lights, and Contact Shadows. |
 | **[Color Grading & Tonemapping](Color-Grading-&-Tonemapping)** | AgX, ACES, Filmic operators, Bloom, Lens Flares, and Fog. |
 | **[Troubleshooting & FAQ](Troubleshooting-&-FAQ)** | Solutions for black screens, render limits, performance, and common setup errors. |
