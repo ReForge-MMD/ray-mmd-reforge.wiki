@@ -53,9 +53,15 @@
 // 5 : 24 samples
 // 6 : 28 samples
 #define SSDO_QUALITY 3
+
+// Temporal Denoising for HBAO / SSDO
+// 0 : Disabled
+// 1 : Enabled (Default - Rock-solid stabilized contact occlusion)
+#define HBAO_TEMPORAL_DENOISE 1
 ```
 
 * **`SSAO_TYPE 1 (HBSSDO)`:** Evaluates continuous horizon angles in screen space, computing directional occlusion with soft bent normals. Eliminates haloing artifacts common to classic SSAO.
+* **`HBAO_TEMPORAL_DENOISE 1`:** Stabilizes horizon-based occlusion by accumulating temporal history across frames using view-projection matrix reprojection and neighborhood box clamping. Eliminates shimmering on fine clothing folds and hair strands.
 
 ---
 
