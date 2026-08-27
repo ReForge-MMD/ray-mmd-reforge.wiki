@@ -188,5 +188,28 @@
 ```
 
 * **`HDR_BLOOM_SPECTRAL_MODE`:** Applies physical optical wavelength dispersion across bloom tiers, producing realistic chromatic lens fringing around bright emissive sources.
-* **`POST_MOTION_BLUR_ENABLE`:** Reconstructs screen-space pixel velocity from camera view-projection matrices with 12-tap linear accumulation and shutter angle control. Works universally with all anti-aliasing modes.
+* **`POST_MOTION_BLUR_ENABLE`:** Reconstructs screen-space pixel velocity from camera view-projection matrices and animated skinned mesh velocity maps with 12-tap linear accumulation and shutter angle control. Works universally with all anti-aliasing modes.
 * **`AA_QUALITY 6 (TAA)`:** 5-tap Catmull-Rom bicubic history reconstruction with Karis luma weighting, depth validation, and temporal phase jittering.
+
+---
+
+## 8. AMD FidelityFX Super Resolution (FSR 1.0) & Post-Sharpening
+
+```hlsl
+// AMD FidelityFX Super Resolution (FSR 1.0 Upscaling)
+// 0 : Native 1.0x (Disabled)
+// 1 : Ultra Quality (0.77x render scale, +35-45% FPS)
+// 2 : Quality       (0.67x render scale, +60-80% FPS)
+// 3 : Balanced      (0.59x render scale, +90-120% FPS)
+// 4 : Performance   (0.50x render scale, +150-200% FPS)
+#define FSR_UPSCALING_QUALITY 0
+
+// Post Sharpen & FidelityFX Filter
+// 0 : Disabled
+// 1 : AMD FidelityFX CAS (Contrast Adaptive Sharpening)
+// 2 : AMD FidelityFX FSR 1.0 (EASU Edge-Adaptive Reconstruction + RCAS Sharpening)
+#define POST_SHARPEN_ENABLE 1
+```
+
+* **`FSR_UPSCALING_QUALITY`:** Scales the internal deferred pipeline down to sub-native resolution while the final pass uses a 12-tap directional Lanczos EASU filter to upscale directly to the full viewport target, delivering massive frame rate gains.
+* **`POST_SHARPEN_ENABLE 2 (FSR 1.0 EASU + RCAS)`:** Executes directional edge reconstruction and robust contrast-adaptive sharpening, preserving micro-details on hair strands, clothing textures, and skin without haloing.
