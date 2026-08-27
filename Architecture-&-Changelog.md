@@ -43,6 +43,10 @@ graph TD
 
 ## 3. Version History
 
+### v1.17.0
+* **SSGI 1:1 Resolution & Hi-Z Decoupling:** Completely rewrote the SSGI trace algorithm to use hybrid linear-quadratic raymarching at full 1:1 screen resolution, removing all Hi-Z dependencies and fixing the 10x10 fractional grid artifacts.
+* **Expanded Room-Scale Emissive Bounce:** Doubled the maximum screen-space trace radius (up to 150m world radius), relaxed the quadratic falloff for emissive materials, and added a ray-progress fade to ensure smooth light boundaries without sharp screen-space cutoff rings.
+
 ### v1.16.0
 * **Community Toon Shadow Grading:** A single `ToonShadowGrade` pipeline in the BRDF grades every CEL/TONEBASED shadow color, with `ray.conf` knobs ported from the community toon shaders — multiply/add grade and YIQ hue rotation (PAToon2/M4Toon2), low-saturation auto-tint so shadows over white clothes and skin read as tinted rather than gray dirt (M4Toon2), a `pow(albedo, n)` self-power fallback for materials that define no shadow color (Jashin), a luminance-preserving warm push for anime skin shadows (T_ToonShader), and a silhouette rim light folded into the terminator before banding so it inherits the cel bands (Jashin). Float knobs gate through runtime ternaries with `#ifndef` defaults — the HLSL preprocessor `#if` is integer-only.
 * **Crisp Cel Ramp:** Band transition widths tightened (0.035/0.025 → 0.02/0.015), cast-shadow hardening sharpened to `smoothstep(0.35, 0.65)`, the deep-shadow band now `lerp(c, c*c, 0.5)` instead of `c*c` (full squaring doubles chroma and reads burnt), and IBL ambient for toon materials quantized to 2 luma steps so the shadow fill stays flat.
@@ -94,7 +98,7 @@ graph TD
 * **Directional Bent-Normal Specular Occlusion:** Cone-traced directional ambient occlusion (Lagarde/Frostbite 2014) for IBL/SSR, preventing sky reflections from glowing inside crevices and clothing folds.
 * **Thin-Film Wave Interference & Iridescence:** Airy multi-spectral optical phase shift for `ClearCoat` materials (`material_carpaint.fx`), creating realistic rainbow pearlescence and soap bubble/oil sheen effects.
 * **Hi-Z Hierarchical Contact Shadows:** Complete rewrite using hierarchical depth traversal (`HiZ_TraceRayDetailed`), slope-scaled normal bias, and dual-hemisphere terminator fade (zero false wall artifacts).
-* **Modular SSGI & 1:1 Resolution Raymarching:** Decoupled trace, filter, and resolve passes using a hybrid linear-quadratic raymarching algorithm at full 1:1 resolution, entirely independent of the Hi-Z buffer. Reaches up to 150m world radius, with Jimenez multi-bounce indirect illumination and smooth boundary fades.
+* **Modular SSGI & Progressive Hi-Z LOD Gather:** Decoupled trace, filter, and resolve passes with multi-scale Hi-Z pyramid raymarching, up to 75m world radius, and Jimenez multi-bounce indirect illumination.
 * **SSGI Visibility Masking Pass:** Dedicated `SSGIVisibilityMap` offscreen target with 11 mask presets (`Shadow/SSGI visibility 0.0.fx` ... `1.0.fx`) to eliminate unwanted bounce light from emissive/anime eyes.
 * **Physically Based Dermal Absorption Profile:** Calibrated skin albedo reflectance and soft-knee photometric compression to eliminate unnatural fluorescent skin glow in bright GI scenarios.
 * **Calibrated Eye Emissive & Socket Occlusion Isolation:** Restored expressive 0.85 eye iris self-illumination while exempting eye materials from deep orbital cavity SSDO darkening.
