@@ -165,6 +165,12 @@
 // 3 : Strong Sci-Fi Prism Bloom
 #define HDR_BLOOM_SPECTRAL_MODE 1
 
+// Filmic Halation (Film Emulsion Red-Orange Highlight Bleed)
+// 0 : None
+// 1 : Subtle 35mm Cine Halation // warm Kodak Vision3 emulsion glow (Default)
+// 2 : Rich Vintage Film Halation
+#define FILMIC_HALATION_MODE 1
+
 // Anamorphic Lens Flare
 // 0 : None
 // 1 : Panavision Anamorphic Flare Profile (Default)
