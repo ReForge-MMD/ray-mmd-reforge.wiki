@@ -114,10 +114,18 @@
 // 2 : Enabled (12 steps)
 // 3 : Enabled (16 steps)  (Default)
 #define CONTACT_SHADOW_QUALITY 3
+
+// Screen-Space Global Shadows (SSGS)
+// 0 : Disabled
+// 1 : Enabled (16 steps, ~3m range)
+// 2 : Enabled (24 steps, ~8m range)
+// 3 : Enabled (32 steps, ~15m range)
+#define SSGS_QUALITY 3
 ```
 
 * **`SUN_SHADOW_QUALITY`:** Configures cascaded depth maps with optimized PCF gradients to eliminate staircasing on distant geometry.
-* **`CONTACT_SHADOW_QUALITY`:** Casts short screen-space micro-shadows directly towards the sun to fix peter-panning under eyelashes, hair strands, and shoes. Since v1.15.0 it uses a flat jittered linear march with a penetration-based penumbra, and the trace range scales with camera distance up to 1.5 view-space units so micro-occlusion reads near sun-shadow darkness.
+* **`CONTACT_SHADOW_QUALITY`:** Casts short screen-space micro-shadows directly towards the sun to fix peter-panning under eyelashes, hair strands, and shoes.
+* **`SSGS_QUALITY`:** Long-range screen-space shadow raymarching with distance-adaptive soft penumbra expansion, filling in soft contact and silhouette shadows across the scene without relying on shadow maps.
 
 ---
 
@@ -144,18 +152,23 @@
 ## 7. Camera Optics & Post-Processing
 
 ```hlsl
+// Spectral / Chromatic Dispersion Bloom
+// 0 : None
+// 1 : Subtle Cinematic Fringe (Default)
+// 2 : Anamorphic Spectral Fringe
+// 3 : Strong Sci-Fi Prism Bloom
+#define HDR_BLOOM_SPECTRAL_MODE 1
+
 // Anamorphic Lens Flare
 // 0 : None
 // 1 : Panavision Anamorphic Flare Profile (Default)
 // 2 : Multi-Streak Star Flare
 #define HDR_STAR_MODE 1
 
-// Bokeh Depth of Field
-// 0 : None
-// 1 : Low
-// 2 : Medium
-// 3 : High
-#define BOKEH_QUALITY 0
+// Camera Motion Blur (Screen-Space Velocity Blur)
+// 0 : Disabled
+// 1 : Enabled (Works across all AA modes)
+#define POST_MOTION_BLUR_ENABLE 0
 
 // Anti-Aliasing Mode
 // 0 : None
@@ -168,4 +181,6 @@
 #define AA_QUALITY 3
 ```
 
-* **`AA_QUALITY 6 (TAA)`:** 5-tap Catmull-Rom bicubic history reconstruction with Karis luma weighting. Since v1.12.0 the history is depth-validated: per-frame linear depth is stored alongside color and stale history is rejected when the reprojected point mismatches what was visible last frame, eliminating ghosting on moving models and disocclusions. TAA also unlocks temporal phase dithering in SSGI for cleaner accumulation.
+* **`HDR_BLOOM_SPECTRAL_MODE`:** Applies physical optical wavelength dispersion across bloom tiers, producing realistic chromatic lens fringing around bright emissive sources.
+* **`POST_MOTION_BLUR_ENABLE`:** Reconstructs screen-space pixel velocity from camera view-projection matrices with 12-tap linear accumulation and shutter angle control. Works universally with all anti-aliasing modes.
+* **`AA_QUALITY 6 (TAA)`:** 5-tap Catmull-Rom bicubic history reconstruction with Karis luma weighting, depth validation, and temporal phase jittering.
