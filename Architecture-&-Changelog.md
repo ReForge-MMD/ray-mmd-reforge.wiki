@@ -45,6 +45,21 @@ graph TD
 
 ## 3. Version History
 
+### v1.19.1
+* **Practical Real-Time Hex-Tiling (Mikkelsen 2022):**
+  * Integrated Morten S. Mikkelsen's stochastic hex-tiling algorithm (`Shader/HexTiling.fxsub`) into `Materials/material_common_2.0.fxsub`.
+  * Eliminates repetitive tiling patterns on large surfaces (terrain, grass, asphalt, rock, concrete, fabrics) using equilateral triangle decomposition and Dave Hoskins polynomial hashing without trigonometric precision bugs.
+  * Features luminance contrast blending for color maps and heightfield partial derivative ($dH/duv$) slope blending for tangent normal maps.
+  * Shared `HexTilingContext` evaluates UV coordinates, barycentric weights, rotations, and partial derivatives once per pixel across Albedo, Normal, Sub-Normal, Smoothness, Metalness, and Occlusion channels.
+  * Added **Distance-Adaptive LOD Fade** (`HEX_TILING_DISTANCE_LOD 1`) to smoothly collapse to 1 texture sample at distance, saving GPU memory bandwidth.
+  * Added **Height-Blended Displacement** (`HEX_TILING_HEIGHT_BLEND 1`) using Frostbite/Unreal height-lerp for sharp, natural crevices.
+* **Hashed Alpha Testing (Wyman & McGuire, I3D 2017):**
+  * Replaced hard binary alpha cutout (`clip(alpha - threshold)`) with scale-invariant stochastic spatial hashing (`HASHED_ALPHA_TEST_ENABLE 1`).
+  * Combined with TAA history reconstruction, produces silky-smooth, soft anti-aliased transparency for anime hair tips, eyelashes, foliage, and lace while maintaining full deferred G-buffer depth, SSAO/GTAO, and shadow reception.
+* **Detail Normal Maps & Micro-Surface Layering:**
+  * Added secondary micro-normal layer (`DETAIL_MAP_ENABLE 1`) blended onto base normals via Reoriented Normal Mapping (RNM).
+  * Built-in distance attenuation (`detailFadeDistance`) smoothly fades out micro-relief at distance to prevent moiré and shimmering.
+
 ### v1.19.0
 * **McGuire 2014 2D DDA SSR Engine:** Complete re-architecture of Screen-Space Reflections using Morgan McGuire & Michael Mara (2014) 2D digital differential analyzer (DDA) ray traversal. Integrated hybrid bisection and secant method root-finding with subpixel binary refinement search (`SSR_QUALITY 1..4`). Removed jitter grain and contact gap under feet; glossy and mirror reflections resolve sharply at full LOD 0.
 * **Complete Removal of Legacy Hi-Z Subsystem:** Fully eliminated all remaining hierarchical depth pyramid files (`HiZ_Traversal.fxsub`, `HiZ_Build.fxsub`, `HiZ_Common.fxsub`, `HiZ_Main.fxsub`). Refraction and SSR now evaluate directly against native G-buffer depth.

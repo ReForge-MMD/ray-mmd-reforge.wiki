@@ -91,6 +91,54 @@ All passes share a single alpha cutout threshold of 0.5: pixels with alpha ≥ 0
 * Calculates screen-space geometric normal variance ($\sigma^2 = \|\nabla N\|^2$) using hardware `ddx(N)` and `ddy(N)`.
 * Filters microfacet roughness values at distance, completely eliminating high-frequency specular aliasing and shimmering on hair strands, chainmail, and jewelry.
 
+### Practical Real-Time Hex-Tiling (Mikkelsen 2022)
+Eliminates repetitive checkerboard and tiling grid artifacts across expansive surfaces (terrain, ground, grass, asphalt, rock, concrete, fabrics) by partitioning the 2D plane into an equilateral triangular grid with stochastic rotations:
+* **Luminance- & Slope-Weighted Blending:** Albedo maps blend according to luminance contrast, while normal maps blend through heightfield partial derivatives ($dH/duv$), keeping surface features sharp instead of turning into mush.
+* **Unified Per-Pixel Context:** Computes the triangular grid decomposition, hashes, barycentric weights, and screen-space partial derivatives (`ddx`/`ddy`) once per pixel and reuses them across all enabled material channels (Albedo, Normal, Smoothness, Metalness, Occlusion).
+* **Distance-Adaptive LOD Fade (`HEX_TILING_DISTANCE_LOD 1`):** As the camera distance increases beyond `HEX_TILING_LOD_START` (default 15m), the barycentric weights smoothly collapse to the dominant cell, saving texture bandwidth and suppressing distant subpixel moiré.
+* **Height-Blended Displacement (`HEX_TILING_HEIGHT_BLEND 1`):** Uses physical crevice depths from height maps (Frostbite/Unreal height-lerp) to route transitions along natural geometric seams (e.g., stones protruding through mud).
+
+> [!CAUTION]
+> **When NOT to use Hex-Tiling:**
+> 1. **Character Models & Unique UVs:** Do **NOT** enable Hex-Tiling on faces, bodies, or hair. Because Hex-Tiling rotates and shifts triangular coordinate patches, a unique UV unwrap will be torn into rotating fragments.
+> 2. **Directional Patterns:** Textures with strict rectangular alignment (brick walls, parquet wood, striped fabric) will have their mortar joints rotated in random directions under full rotation (`HEX_TILING_ROTATION 1.0`). For such surfaces, either use `HEX_TILING_ROTATION 0.0` or keep Hex-Tiling disabled.
+> 3. **Performance Budget:** Hex-Tiling evaluates 3 texture samples (`tex2Dgrad`) per enabled map. Keep it disabled (`0`) on small props and enable it selectively on vast background surfaces.
+
+```hlsl
+#define HEX_TILING_ENABLE 1
+#define HEX_TILING_ROTATION 1.0f     // 0.0 = aligned offset only, 1.0 = full random orientation
+#define HEX_TILING_CONTRAST 0.6f     // Contrast falloff for feature blending
+#define HEX_TILING_SHARPNESS 7.0f    // Barycentric sharpening exponent
+#define HEX_TILING_DISTANCE_LOD 1    // Fade to 1 sample at distance
+#define HEX_TILING_LOD_START 15.0f   // Fade start distance (meters)
+#define HEX_TILING_LOD_END 35.0f     // Fade complete distance (meters)
+```
+
+### Hashed Alpha Testing (Wyman & McGuire, I3D 2017)
+Replaces hard pixelated alpha cutout edges (`clip(alpha - threshold)`) with a scale-invariant spatial hash:
+* **The Nuance (TAA Synergy):** In a static single frame, hashed alpha produces a subpixel high-frequency dither. When paired with **Temporal Anti-Aliasing (TAA)**, the multi-frame history reconstruction filter resolves the stipple into **silky-smooth, continuous semi-transparency**.
+* **Why it beats Forward Alpha Blending:** Transparent meshes in forward passes cannot cast clean contact shadows, receive SSAO/GTAO, or write proper depth into G-buffers. Hashed Alpha renders directly through the **deferred G-buffer path**, maintaining 100% correct shadow casting, shadow reception, SSGI bounces, and depth-tested SSR reflections without sorting bugs.
+* Ideal for anime hair tips, soft eyelashes, foliage leaves, lace ribbons, and sheer fabrics.
+
+```hlsl
+#define HASHED_ALPHA_TEST_ENABLE 1
+#define HASHED_ALPHA_SCALE 1.0f      // Spatial hash frequency scale
+```
+
+### Detail Normal Map & Micro-Surface Layering
+Adds a secondary high-frequency normal map that repeats at high UV frequency across the surface:
+* **Reoriented Normal Mapping (RNM):** Blends the micro-detail layer onto the primary normal map without flattening or distorting the underlying base surface curvature.
+* **Distance Attenuation (`detailFadeDistance`):** The micro-detail smoothly fades to flat as distance increases, preventing specular shimmer, noise, and moiré patterns when viewed from afar.
+* Perfect for skin pores, clothing fabric weave, denim texture, stone grit, and brushed metal grain.
+
+```hlsl
+#define DETAIL_MAP_ENABLE 1
+#define DETAIL_NORMAL_MAP_FILE "detail_normal.png"
+const float detailNormalScale = 1.0;
+const float detailNormalLoopNum = 20.0;
+const float detailFadeDistance = 15.0; // Distance in meters where detail normal fades out
+```
+
 ---
 
 ## 3. 🍃 Procedural Vegetation & Foliage Wind Engine (`Materials/Foliage/`)
