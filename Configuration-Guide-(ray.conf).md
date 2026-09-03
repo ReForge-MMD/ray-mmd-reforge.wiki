@@ -42,67 +42,75 @@
 // Method for Ambient Occlusion
 // 0 : SSAO / SSDO (Original Ray-MMD)
 // 1 : HBSSDO (Horizon-Based Screen-Space Directional Occlusion, Reforge Edition)
-#define SSAO_TYPE 1
+// 2 : GTAO (Ground-Truth Ambient Occlusion + GTSO, Jimenez / Activision)
+#define SSAO_TYPE 2
 
 // Screen Space Directional Occlusion Samples
 // 0 : None
 // 1 :  8 samples
 // 2 : 12 samples
-// 3 : 16 samples   (Default)
+// 3 : 16 samples
 // 4 : 20 samples
 // 5 : 24 samples
 // 6 : 28 samples
-#define SSDO_QUALITY 3
+#define SSDO_QUALITY 6
 
-// Temporal Denoising for HBAO / SSDO
+// Temporal Denoising for Ambient Occlusion (HBAO / SSDO / GTAO)
+// Reprojects ambient occlusion history across frames to eliminate micro-shimmering
 // 0 : Disabled
-// 1 : Enabled (Default - Rock-solid stabilized contact occlusion)
-#define HBAO_TEMPORAL_DENOISE 1
+// 1 : Enabled (Rock-solid stabilized contact occlusion)
+#define AO_TEMPORAL_DENOISE 1
 ```
 
-* **`SSAO_TYPE 1 (HBSSDO)`:** Evaluates continuous horizon angles in screen space, computing directional occlusion with soft bent normals. Eliminates haloing artifacts common to classic SSAO.
-* **`HBAO_TEMPORAL_DENOISE 1`:** Stabilizes horizon-based occlusion by accumulating temporal history across frames using view-projection matrix reprojection and neighborhood box clamping. Eliminates shimmering on fine clothing folds and hair strands.
+* **`SSAO_TYPE 2 (GTAO)`:** Upgraded to reference XeGTAO architecture with cosine horizon integration and Jimenez multi-bounce color approximation.
+* **`AO_TEMPORAL_DENOISE 1`:** Stabilizes occlusion by accumulating temporal history across frames using view-projection reprojection and 3x3 neighborhood box clamping.
 
 ---
 
-## 3. Screen Space Reflections (Hi-Z SSR) & Glass Refraction
+## 3. Screen Space Reflections (McGuire 2D DDA SSR) & Refraction
 
 ```hlsl
-// Screen Space Reflection (Hi-Z Screen-Space Reflections)
-// Experimental: suitable for local, rough reflections only. Screen-space data
-// cannot reflect off-screen or hidden geometry; a mirror floor may show gaps
-// and distortions. Disabled by default for stable rendering.
+// Screen Space Reflection (McGuire & Mara 2014 2D DDA Screen-Space Ray Tracing)
 // 0 : Disabled
-// 1 : 8 samples
-// 2 : 16 samples
-// 3 : 32 samples
-#define SSR_QUALITY 0
+// 1 : Low (64 steps, optimized for near objects / performance)
+// 2 : Medium (128 steps, balanced general quality)
+// 3 : High (256 steps, long distance precision)
+// 4 : Ultra (384 steps, cinematic long-distance precision)
+#define SSR_QUALITY 4
 
-// Screen-Space Refraction for glass materials (SHADINGMODELID_GLASS).
+// Screen-Space Refraction for glass & water materials (SHADINGMODELID_GLASS).
+// Traces the refracted ray using Newton's root-finding method (Mayer et al. 2026)
+// to find the true 3D background intersection instead of a flat screen offset.
 // 0 : Disabled (flat screen-offset refraction)
-// 1 : Enable
+// 1 : Enable (Newton's Method)
 #define GLASS_REFRACTION 1
 ```
 
-* Ray-MMD ReForge uses a 10-level conservative hierarchical depth pyramid. `SSR_QUALITY 3` enables 32 Hi-Z raymarch iterations with 5-tap Gaussian roughness pyramid filtering.
-* **`GLASS_REFRACTION 1`:** Traces the refracted ray through the Hi-Z depth pyramid to find the true background point instead of a flat screen-space offset, falling back to the flat path on miss. Fully independent of GI/SSR — it builds its own Hi-Z pyramid when neither `GI_ENABLE` nor `SSR_QUALITY` is active.
+* **`SSR_QUALITY`:** McGuire & Mara 2D DDA ray traversal with hybrid bisection & secant root-finding and subpixel binary refinement. Resolves mirror and glossy reflections at full LOD 0 without contact gaps or jitter grain.
+* **`GLASS_REFRACTION 1`:** Traces refracted rays directly against native G-buffer depth using Mayer et al. (2026) Newton's method root-finding in 3–4 iterations with wavelength chromatic dispersion.
 
 ---
 
-## 4. Subsurface Scattering (SSSS)
+## 4. Diffuse BRDF Model & Subsurface Scattering
 
 ```hlsl
+// Diffuse BRDF Model
+// 0 : Disney / Burley (Empirical diffuse retroreflection)
+// 1 : EON (Energy-preserving Oren-Nayar, Portsmouth et al. JCGT 2025)
+#define DIFFUSE_BRDF_TYPE 1
+
 // Screen Space Subsurface Scattering
 // 0 : None
 // 1 : Enable
 #define SSSS_QUALITY 1
 ```
 
-* Enables separable screen-space subsurface scattering for skin, wax, marble, and organic materials.
+* **`DIFFUSE_BRDF_TYPE 1 (EON)`:** Portsmouth, Kutz & Hill (JCGT 2025) energy-preserving diffuse BRDF preserving bounce energy across high roughness angles.
+* **`SSSS_QUALITY 1`:** Multi-spectral separable subsurface scattering with Henyey-Greenstein forward transmission and dermal chromatic dispersion.
 
 ---
 
-## 5. Shadow Quality & Contact Shadows
+## 5. Shadow Quality, PCSS Soft Shadows & Water Caustics
 
 ```hlsl
 // Sun Shadow Quality (Cascaded Shadow Maps)
@@ -114,11 +122,20 @@
 // 5 : boom!! (8192 * 4)
 #define SUN_SHADOW_QUALITY 2
 
+// Percentage-Closer Soft Shadows (PCSS) for Sun Light
+// Contact-hardening soft shadows: sharp contact at caster base, smoothly diffusing into soft penumbra.
+// 0 : Disabled (Standard uniform PCF)
+// 1 : Low    (12 Blocker / 16 PCF)
+// 2 : Medium (16 Blocker / 25 PCF)
+// 3 : High   (25 Blocker / 32 PCF)
+// 4 : Ultra  (32 Blocker / 48 PCF)
+#define SUN_SHADOW_PCSS_ENABLE 4
+
 // Contact Shadows (Screen-Space Contact Shadows)
 // 0 : Disabled
 // 1 : Enabled ( 8 steps)
 // 2 : Enabled (12 steps)
-// 3 : Enabled (16 steps)  (Default)
+// 3 : Enabled (16 steps)
 #define CONTACT_SHADOW_QUALITY 3
 
 // Screen-Space Global Shadows (SSGS)
@@ -127,11 +144,15 @@
 // 2 : Enabled (24 steps, ~8m range)
 // 3 : Enabled (32 steps, ~15m range)
 #define SSGS_QUALITY 3
+
+// Screen-Space Directional Water Caustics
+// 0 : Disabled
+// 1 : Enabled
+#define WATER_CAUSTICS_ENABLE 1
 ```
 
-* **`SUN_SHADOW_QUALITY`:** Configures cascaded depth maps with optimized PCF gradients to eliminate staircasing on distant geometry.
-* **`CONTACT_SHADOW_QUALITY`:** Casts short screen-space micro-shadows directly towards the sun to fix peter-panning under eyelashes, hair strands, and shoes.
-* **`SSGS_QUALITY`:** Long-range screen-space shadow raymarching with distance-adaptive soft penumbra expansion, filling in soft contact and silhouette shadows across the scene without relying on shadow maps.
+* **`SUN_SHADOW_PCSS_ENABLE`:** Real-time contact-hardening soft shadows with world-space cascade continuity.
+* **`WATER_CAUSTICS_ENABLE`:** Directional wave curvature caustics on submerged surfaces with `CausticsController.pmx`.
 
 ---
 
@@ -142,16 +163,14 @@
 // 0 : Linear (None)
 // 1 : Reinhard
 // 2 : Hable (Uncharted 2)
-// 3 : Hejl2015
-// 4 : ACES (Nannestad fit)
-// 5 : Naughty Dog
-// 6 : Unreal Engine 4
-// 7 : Gran Turismo 6
+// 3 : Uncharted2
+// 4 : Hejl2015
+// 5 : ACES-sRGB
+// 6 : NaughtyDog
+// 7 : ACES-Fitted
 // 8 : AgX (Troy Sobotka / Blender 4.0 - Default)
 #define HDR_TONEMAP_OPERATOR 8
 ```
-
-* **Operator 8 (AgX - Default):** Uses official 6th-order polynomial S-curve with 16.5 EV dynamic range. Preserves pigment and avoids hue-shifting (yellow/cyan burns) at high exposures.
 
 ---
 
@@ -160,14 +179,14 @@
 ```hlsl
 // Spectral / Chromatic Dispersion Bloom
 // 0 : None
-// 1 : Subtle Cinematic Fringe (Default)
+// 1 : Subtle Cinematic Fringe
 // 2 : Anamorphic Spectral Fringe
 // 3 : Strong Sci-Fi Prism Bloom
 #define HDR_BLOOM_SPECTRAL_MODE 1
 
 // Filmic Halation (Film Emulsion Red-Orange Highlight Bleed)
 // 0 : None
-// 1 : Subtle 35mm Cine Halation // warm Kodak Vision3 emulsion glow (Default)
+// 1 : Subtle 35mm Cine Halation // warm Kodak Vision3 emulsion glow
 // 2 : Rich Vintage Film Halation
 #define FILMIC_HALATION_MODE 1
 
@@ -179,7 +198,8 @@
 
 // Camera Motion Blur (Screen-Space Velocity Blur)
 // 0 : Disabled
-// 1 : Enabled (Works across all AA modes)
+// 1 : Camera Velocity Only
+// 2 : Camera + Object Velocity (VelocityMap)
 #define POST_MOTION_BLUR_ENABLE 0
 
 // Anti-Aliasing Mode
@@ -190,10 +210,7 @@
 // 4 : SMAAx2-medium
 // 5 : SMAAx2-high
 // 6 : TAA (Temporal Anti-Aliasing)
+// 7 : G-DLAA (Hybrid Geometric & Directional AA)
 #define AA_QUALITY 3
 ```
-
-* **`HDR_BLOOM_SPECTRAL_MODE`:** Applies physical optical wavelength dispersion across bloom tiers, producing realistic chromatic lens fringing around bright emissive sources.
-* **`POST_MOTION_BLUR_ENABLE`:** Reconstructs screen-space pixel velocity from camera view-projection matrices and animated skinned mesh velocity maps with 12-tap linear accumulation and shutter angle control. Works universally with all anti-aliasing modes.
-* **`AA_QUALITY 6 (TAA)`:** 5-tap Catmull-Rom bicubic history reconstruction with Karis luma weighting, depth validation, and temporal phase jittering.
 

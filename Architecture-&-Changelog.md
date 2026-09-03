@@ -11,21 +11,23 @@ Ray-MMD ReForge utilizes a High Dynamic Range (HDR) Deferred Rendering pipeline:
 ```mermaid
 graph TD
     A[Geometry & Material Passes] --> B[G-Buffer MRT Generation]
-    B --> C[Hi-Z Depth Pyramid Construction]
-    B --> D[Shadow Cascades & Contact Shadows]
-    C --> E[Screen-Space Global Illumination SSGI 2.0]
-    C --> F[Hierarchical Screen-Space Reflections SSR]
-    B --> G[HBSSDO Ambient Occlusion]
-    E --> H[HDR Deferred Lighting & Material Shading]
-    F --> H
-    G --> H
-    D --> H
-    H --> I[Separable SSSS Scattering & Subsurface]
-    I --> J[Atmospheric Volumetric Fog]
-    J --> K[AgX Filmic HDR Tonemapping]
-    K --> L[Bloom & Panavision Lens Flares]
-    L --> M[SMAA / TAA Anti-Aliasing]
-    M --> N[Final LDR Output to Viewport]
+    B --> C[Octahedral Normal Encoding & Math Core]
+    B --> D[Shadow Cascades, PCSS & Contact Shadows]
+    B --> E[Screen-Space Global Illumination SSGI 2.0]
+    B --> F[McGuire 2D DDA Screen-Space Reflections SSR]
+    B --> G[GTAO / HBSSDO Ambient Occlusion & Temporal Denoise]
+    B --> H[Directional Water Caustics]
+    E --> I[HDR Deferred Lighting & EON / Dual-Lobe Shading]
+    F --> I
+    G --> I
+    D --> I
+    H --> I
+    I --> J[Separable SSSS Scattering & Subsurface]
+    J --> K[Volumetric Clouds & Atmospheric Fog]
+    J --> L[AgX Filmic HDR Tonemapping]
+    L --> M[Bloom, Spectral Dispersion & Film Halation]
+    M --> N[SMAA / TAA / G-DLAA Anti-Aliasing]
+    N --> O[Final LDR Output to Viewport]
 ```
 
 ---
@@ -35,7 +37,7 @@ graph TD
 | Render Target | Format | Channel Data |
 | :--- | :--- | :--- |
 | **GBuffer 5** | `A8R8G8B8` | RGB: Albedo, A: Material Type / Alpha |
-| **GBuffer 6** | `A8R8G8B8` | RGB: View-Space Normal, A: Smoothness |
+| **GBuffer 6** | `A8R8G8B8` | RGB: View-Space Normal (Octahedral Decoded), A: Smoothness |
 | **GBuffer 7** | `A8R8G8B8` | RGB: Specular / F0, A: Custom Data A |
 | **GBuffer 8** | `A16B16G16R16F` | R: Linear Depth, G: Metalness, B: Custom Data B, A: Shading Model ID |
 
@@ -43,7 +45,33 @@ graph TD
 
 ## 3. Version History
 
-### v1.17.0
+### v1.19.0
+* **McGuire 2014 2D DDA SSR Engine:** Complete re-architecture of Screen-Space Reflections using Morgan McGuire & Michael Mara (2014) 2D digital differential analyzer (DDA) ray traversal. Integrated hybrid bisection and secant method root-finding with subpixel binary refinement search (`SSR_QUALITY 1..4`). Removed jitter grain and contact gap under feet; glossy and mirror reflections resolve sharply at full LOD 0.
+* **Complete Removal of Legacy Hi-Z Subsystem:** Fully eliminated all remaining hierarchical depth pyramid files (`HiZ_Traversal.fxsub`, `HiZ_Build.fxsub`, `HiZ_Common.fxsub`, `HiZ_Main.fxsub`). Refraction and SSR now evaluate directly against native G-buffer depth.
+* **Overhaul of Volumetric Clouds & Skybox:**
+  * Ported SA_DirectX 3.0 cumulus cloud model with Frostbite / Nubis multi-scattering lighting and dual Beer-Powder attenuation.
+  * Implemented spherical planetary Earth curvature and natural horizon projection for 60+ FPS unrolled raymarching.
+  * Added anti-tiling domain warping with golden-angle rotation octaves to eliminate repetitive cloud patterns across wide horizons.
+  * Calibrated MMD controller morphs (`Cloud+` / `Cloud-`) to smoothly ramp from completely clear skies to lush cumulus formations without solid overcast artifacts.
+  * Synchronized cloud top/bottom bounds with atmospheric fog godray transmission passes.
+* **Percentage-Closer Soft Shadows (PCSS):** Real-time contact-hardening soft shadows for cascaded directional sun maps (`SUN_SHADOW_PCSS_ENABLE 1..4`). Evaluates adaptive blocker search and penumbra filtering with world-space continuity across cascade splits, eliminating cascade seams and light bleeding.
+* **Real-Time Directional Water Caustics:** Implemented analytic wave curvature back-projection along sun direction (`WATER_CAUSTICS_ENABLE 1`) with chromatic dispersion and dedicated `CausticsController.pmx` (WaterHeight, Caustics intensity, and wave speed morphs).
+* **Energy-Preserving Oren-Nayar (EON) Diffuse BRDF:** Exact implementation of the Portsmouth, Kutz & Hill (JCGT 2025) diffuse model (`DIFFUSE_BRDF_TYPE 1`), preserving diffuse energy across high roughness angles.
+* **G-DLAA Anti-Aliasing (`AA_QUALITY 7`):** Hybrid geometric and directionally adaptive anti-aliasing preserving sharp silhouette lines and geometric details without temporal history lag. Fixed SMAA 1x routing.
+* **Cornea Parallax & Micro-Glitter Material Suite:**
+  * Added true refractive cornea depth with iris parallax offset mapping (`ComputeCorneaIrisParallax`).
+  * Procedural multi-layer micro-glitter sparkle presets (`material_glitter.fx`, `material_glitter_gold.fx`) with stochastic specular glint response.
+  * Upgraded Charlie Sheen BRDF for microfiber and velvet cloth shading.
+* **Octahedral Normal Encoding:** Precision octahedral encoding/decoding for unit normal vectors in math core and G-buffer.
+* **FidelityFX CAS & Dithering Polish:** Eliminated diagonal moiré patterns in CAS sharpening and normalized temporal bent normals in GTAO.
+
+### v1.18.0
+* **Ground-Truth Ambient Occlusion (GTAO & GTSO):** Upgraded to reference XeGTAO architecture with cosine horizon integration, Jimenez multi-bounce color approximation, and material-level `SSAOMap` visibility masking. Eliminated background shadow halos and NaN singularities.
+* **Disney Christensen-Burley 11-Tap BSSRDF:** Multi-spectral subsurface scattering profile with strict incident energy budgeting and dermal chromatic dispersion along the shadow terminator.
+* **Parallax Occlusion Mapping (POM) Self-Shadowing:** Self-shadow raymarching for deep relief displacement textures.
+* **Unified Heitz/Burley Anisotropic GGX Microfacet BRDF:** Physical anisotropic reflection distribution for metals, hair, and brushed surfaces.
+* **Triangular Blue-Noise Dithering & DoF Early-Exit:** Subpixel noise decorrelation to eliminate banding and optimization for in-focus DoF regions.
+* **Volumetric Light Shaft Occlusion:** Depth-aware shadow occlusion integrated into atmospheric fog godrays.
 * **SSGI 1:1 Resolution & Hi-Z Decoupling:** Completely rewrote the SSGI trace algorithm to use hybrid linear-quadratic raymarching at full 1:1 screen resolution, removing all Hi-Z dependencies and fixing the 10x10 fractional grid artifacts.
 * **Expanded Room-Scale Emissive Bounce:** Doubled the maximum screen-space trace radius (up to 150m world radius), relaxed the quadratic falloff for emissive materials, and added a ray-progress fade to ensure smooth light boundaries without sharp screen-space cutoff rings.
 * **Camera & Object Motion Blur:** High-performance screen-space velocity motion blur supporting both camera view-projection history (Mode 1) and animated per-object skinned mesh vertex tracking via offscreen `VelocityMap` (Mode 2), with 12-tap linear accumulation and shutter speed control. Fully decoupled from TAA with custom multi-stage render target pass routing (`ShadingMapTemp2`) so it operates smoothly across all anti-aliasing modes (FXAA, SMAA x1/x2, TAA, or disabled).

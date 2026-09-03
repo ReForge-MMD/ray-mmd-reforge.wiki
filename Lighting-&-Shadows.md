@@ -29,22 +29,42 @@ Ray-MMD ReForge combines physically based analytic light sources with cascaded s
 
 ## 3. Shadow Systems
 
-### Cascaded Shadow Maps (CSM)
-* Configured via `SUN_SHADOW_QUALITY` in `ray.conf`.
+### Cascaded Shadow Maps (CSM) & PCSS Soft Shadows
+* Configured via `SUN_SHADOW_QUALITY` and `SUN_SHADOW_PCSS_ENABLE` in `ray.conf`.
 * Splits the camera frustum into up to 4 depth cascades, maintaining high shadow resolution near the camera while covering distant landscapes.
-* ReForge features softened PCF (Percentage-Closer Filtering) gradients to eliminate staircasing artifacts on 1024px and 2048px cascade maps.
+* **Percentage-Closer Soft Shadows (PCSS):**
+  * Evaluates contact-hardening penumbra: shadows cast near the contact base (e.g. feet touching ground) are razor-sharp, while distant occluder shadows (e.g. tree crowns, raised arms) naturally diffuse into realistic soft penumbras.
+  * Preserves world-space radius continuity across cascade splits to prevent jarring seams or popping when the camera moves.
+  * Quality presets (`SUN_SHADOW_PCSS_ENABLE 1..4`): from 12 blocker / 16 PCF taps up to Ultra 32 blocker / 48 PCF taps.
 
 ### Screen-Space Contact Shadows
 * Configured via `CONTACT_SHADOW_QUALITY` in `ray.conf`.
 * Solves shadow detachment (*peter-panning*) with a short screen-space ray marched towards the light source.
 * **Key Features:**
-  * **Flat Linear March:** A short, budget-friendly ray tuned for the lighting passes it inlines into (hierarchical stepping pays off only on long rays).
+  * **Flat Linear March:** A short, budget-friendly ray tuned for the lighting passes it inlines into.
   * **Dual-Hemisphere Terminator Fade:** Eliminates false wall / silhouette shadow detachment artifacts on curved surfaces.
   * **Slope-Scaled Normal Bias:** Completely prevents self-shadow acne on thin geometry.
   * **Penetration-Based Penumbra:** Occlusion scales continuously with ray penetration, giving shadow edges a soft, dither-free falloff.
 * Grounds characters and creates sharp micro-shadows under eyelashes, nostrils, hair strands over the forehead, and shoes on the ground.
 
-> **Note on screen-space limits:** Like all screen-space techniques (SSAO, SSR, SSGI), contact shadows only see geometry that is currently on screen and captured in the depth buffer. Off-screen or foreground occluders are invisible to the ray, so on rare camera angles an edge may fade or shift slightly. This is the normal trade-off of the technique — the same one behind every modern real-time renderer — and it blends seamlessly with the cascaded shadow maps, which handle all long-range shadows.
+### Screen-Space Global Shadows (SSGS)
+* Configured via `SSGS_QUALITY` in `ray.conf` (16 to 32 steps, up to 15m world range).
+* Long-range directional raymarched shadows toward the sun with distance-adaptive soft penumbra expansion, grounding characters and geometry independently of shadow map resolution.
+
+---
+
+## 4. Directional Water Caustics (`CausticsController.pmx`)
+
+Ray-MMD ReForge features real-time screen-space directional water caustics (`WATER_CAUSTICS_ENABLE 1` in `ray.conf`):
+* Back-projects scene depth points along the directional sun ray to the analytical water plane ($Y = \text{WATER\_CAUSTICS\_SURFACE\_Y}$).
+* Computes analytical wave curvature and Jacobian flux concentration, creating sharp dynamic light ribbons on submerged surfaces, pool bottoms, and character skin underwater.
+* Includes chromatic dispersion across wave refraction wavelengths for iridescent caustic edges.
+* **`CausticsController.pmx` Controls:**
+  * `WaterHeight+` / `WaterHeight-`: Adjusts world-space water plane elevation ($Y$).
+  * `Caustics+` / `Caustics-`: Fine-tunes underwater light focus and brightness.
+  * `Speed+` / `Speed-` / `Scale+`: Modulates wave ripple frequency and scale.
+
+---
 
 | Disabled (`CONTACT_SHADOW_QUALITY 0`) | Enabled (`CONTACT_SHADOW_QUALITY 2`) | Debug Raymarch Buffer |
 | :---: | :---: | :---: |

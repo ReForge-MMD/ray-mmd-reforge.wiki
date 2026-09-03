@@ -46,19 +46,28 @@ Ray-MMD ReForge replaces standard single-specular skin with a dual-layer GGX mod
   <em>Preview rendered using a procedural silky semi-matte hair material configuration.</em>
 </p>
 
-### Eye Materials & `CONVEX_NORMAL` Mode (`Materials/Eye/`)
+### Eye Materials, `CONVEX_NORMAL` & Cornea Iris Parallax (`Materials/Eye/`)
 MMD anime models are typically modeled with concave (sunken) eye geometry, causing inverted reflections.
 * Setting `CONVEX_NORMAL 1` in `material_eye_anime.fx` automatically inverts the mesh normal curvature:
   $$\mathbf{N}_{xy} = -\mathbf{N}_{xy}$$
-* Converts the flat/concave geometry into a convex refractive corneal dome with realistic spherical skylight reflections.
+* Converts flat/concave geometry into a convex refractive corneal dome with realistic spherical skylight reflections.
+* **Cornea Iris Parallax Mapping (`ComputeCorneaIrisParallax`):** Traces view-dependent refraction rays into the eye interior, giving anime and realistic eyes physical iris depth and pupil immersion without modifying mesh geometry.
 
 | Standard Eye Shading (Concave Mesh) | ReForge Convex Normal (`CONVEX_NORMAL 1`) |
 | :---: | :---: |
 | ![Standard Eye](images/eye_default.png) | ![Convex Normal Eye](images/eye_convex.png) |
 
-### Spectral Chromatic Dispersion & Hi-Z Traced Refraction (`SHADINGMODELID_GLASS`)
+### Procedural Micro-Glitter Materials (`Materials/Glitter/`)
+* Multi-layer stochastic glint simulation for cosmetic makeup, shimmering dresses, and metallic flake car coatings (`material_glitter.fx`, `material_glitter_gold.fx`).
+* Simulates micro-facet orientation noise with view-dependent sparkling highlights that catch direct sun, area lights, and IBL.
+
+### Energy-Preserving Oren-Nayar (EON) BRDF
+* Enabled via `DIFFUSE_BRDF_TYPE 1` in `ray.conf` (Portsmouth, Kutz & Hill, JCGT 2025).
+* Replaces empirical Disney/Burley retroreflection with an analytical energy-preserving model that prevents loss of diffuse bounce energy on rough surfaces (cloth, matte plastics, stone, skin).
+
+### Spectral Chromatic Dispersion & Newton's Method Refraction (`SHADINGMODELID_GLASS`)
 * Wavelength-separated RGB refraction indexes ($IOR_R, IOR_G, IOR_B$) create realistic rainbow color fringing along glass edges, spectacles, crystal jewelry, and lens elements.
-* **Hi-Z Traced Refraction (`GLASS_REFRACTION 1`):** The refracted ray is traced through the Hi-Z depth pyramid to the true background point instead of using a flat screen-space offset, falling back to the flat path on miss. Fully independent of GI/SSR — enable it on its own anytime.
+* **Ultrafast Newton's Method Refraction (`GLASS_REFRACTION 1`):** Traces refracted rays directly against native G-buffer depth using Mayer, Assarsson & Sintorn (JCGT 2026) 3D root-finding. Converges to subpixel accuracy in 3–4 iterations without requiring heavy depth pyramids.
 * Ray-MMD ReForge includes dedicated presets for thick refractive glass (`material_glass.fx`) and anti-reflective optical spectacles (`material_glasses.fx`).
 * **Tinted presets** inherit the MMD material diffuse color into transmission: `material_glass_color.fx`, `material_glasses_color.fx`, and `material_plastic_color.fx`. `GLASS_TINT_EXPONENT` (0.25) compresses the tint towards white with hue preserved, so colored glass stays strongly transparent.
 
@@ -78,7 +87,7 @@ All passes share a single alpha cutout threshold of 0.5: pixels with alpha ≥ 0
   * `customB.g`: Film layer index of refraction (IOR).
   * `customB.b`: Spectral interference blend factor.
 
-### Geometric Specular AA (Toksvig / Kaplanyan)
+### Geometric Specular AA (Toksvig / Kaplanyan / LEAN-CLEAN)
 * Calculates screen-space geometric normal variance ($\sigma^2 = \|\nabla N\|^2$) using hardware `ddx(N)` and `ddy(N)`.
 * Filters microfacet roughness values at distance, completely eliminating high-frequency specular aliasing and shimmering on hair strands, chainmail, and jewelry.
 

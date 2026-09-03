@@ -10,16 +10,19 @@ Ray-MMD ReForge modernizes the classic Ray-MMD architecture with state-of-the-ar
 
 ## Key Highlights
 
-* **SSGI 2.0 (Screen-Space Global Illumination):** Dual-mode real-time global illumination with multi-bounce room radiance, 75m world reach, outdoor sky radiance gather, and rough specular GI (`SSGI_SPECULAR_GI`).
-* **Hi-Z Traced Glass Refraction & Tinted Presets:** Refracted rays traced through the Hi-Z pyramid to the true background point, plus `_color` glass/plastic presets inheriting MMD diffuse tint.
-* **Depth-Validated TAA:** 5-tap Catmull-Rom bicubic reconstruction with Karis weighting and per-frame depth validation that kills ghosting on moving models.
+* **SSGI 2.0 (Screen-Space Global Illumination):** Dual-mode real-time global illumination with multi-bounce room radiance, 150m world reach, outdoor sky radiance gather, and rough specular GI (`SSGI_SPECULAR_GI`).
+* **McGuire 2014 2D DDA SSR:** Stable screen-space reflections with hybrid root-finding, subpixel binary search, and full LOD-0 mirror gloss resolve without contact gaps.
+* **Percentage-Closer Soft Shadows (PCSS):** Real-time contact-hardening directional sun shadows with cascade continuity and soft penumbra filtering.
+* **Real-Time Directional Water Caustics:** Physically inspired underwater wave curvature flux concentration with dispersion and dedicated `CausticsController.pmx`.
+* **Atmospheric Volumetric Clouds:** SA_DirectX 3.0 cumulus formations with Frostbite/Nubis multi-scattering lighting and planetary Earth curvature.
+* **Energy-Preserving Oren-Nayar (EON) BRDF:** Exact Portsmouth et al. (JCGT 2025) diffuse BRDF.
+* **G-DLAA & Depth-Validated TAA:** Hybrid geometric/directional anti-aliasing and 5-tap Catmull-Rom bicubic TAA with depth history rejection.
+* **Ultrafast Glass Refraction (Newton's Method):** Direct G-buffer refraction converging in 3-4 iterations (Mayer et al. 2026).
 * **Procedural Foliage Wind Engine:** Zero-rigging vertex wind animation for trees, grass, vines, and palms — shadows, reflections, and GI bounce animate in sync.
-* **Dual-Lobe Skin Specular:** MetaHuman/UE5 multi-layered microfacet specular with physical dermal reflectance clamping (10–45% albedo) and bounded SSS/GI energy budget.
-* **Kajiya-Kay / Scheuermann Hair Shading:** Anisotropic highlight model with shifted tangent lobes and transmission color bleed.
+* **Dual-Lobe Skin Specular & Multi-Spectral SSS:** MetaHuman/UE5 multi-layered microfacet specular with physical dermal reflectance clamping (10–45% albedo) and chromatic dispersion.
 * **Official Blender 4.0 AgX Tonemapper:** Troy Sobotka's 16.5 EV filmic color science with hue-preserving highlight roll-off.
-* **Clean-Room Hi-Z SSR:** 10-level conservative hierarchical depth pyramid raymarching with roughness-aware pyramid filtering.
-* **Eye Material Suite & `CONVEX_NORMAL`:** Specialized refractive cornea dome correction for anime eye meshes.
-* **Panavision Anamorphic Lens Flares:** Cinematic cyan-blue streak profile.
+* **Eye Suite & Procedural Micro-Glitter:** Refractive cornea dome with iris parallax mapping and multi-layer stochastic glitter presets.
+* **Panavision Flares & 35mm Film Halation:** Cinematic cyan-blue streak profile and Kodak Vision3 film emulsion bleed.
 
 ---
 
