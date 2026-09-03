@@ -45,7 +45,7 @@ graph TD
 
 ## 3. Version History
 
-### v1.19.1
+### v1.20.0
 * **Practical Real-Time Hex-Tiling (Mikkelsen 2022):**
   * Integrated Morten S. Mikkelsen's stochastic hex-tiling algorithm (`Shader/HexTiling.fxsub`) into `Materials/material_common_2.0.fxsub`.
   * Eliminates repetitive tiling patterns on large surfaces (terrain, grass, asphalt, rock, concrete, fabrics) using equilateral triangle decomposition and Dave Hoskins polynomial hashing without trigonometric precision bugs.
