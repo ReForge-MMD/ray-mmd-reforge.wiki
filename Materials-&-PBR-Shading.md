@@ -21,10 +21,12 @@ Ray-MMD ReForge is a Physically Based Rendering (PBR) engine utilizing metallic-
 
 ## 2. Specialized Shading Features
 
-### Dual-Lobe Skin Specular & Physical SSSS (`SHADINGMODELID_SKIN`)
-Ray-MMD ReForge replaces standard single-specular skin with a dual-layer GGX model and physical subsurface scattering:
-* **Dermis Lobe (85% energy):** Broad roughness distribution simulating subcutaneous scatter.
-* **Epidermis Moisture Lobe (15% energy):** Sharp microfacet sheen simulating surface oil and moisture.
+### Pre-Integrated Curvature SSS & Dual-Lobe Skin Specular (`SHADINGMODELID_SKIN`)
+Ray-MMD ReForge combines direct multi-spectral pre-integrated scattering, dual-lobe specular, and physical screen-space SSSS:
+* **Pre-Integrated Wavelength Wrap:** Direct light wraps softly into shadow down to $N \cdot L \le -0.35$ using multi-spectral penetration widths ($w_r = 0.40, w_g = 0.18, w_b = 0.06$), eliminating harsh light falloff on cheeks and limbs.
+* **Chromatic Blood Terminator Bleed:** Saturated blood-scatter fringe along the shadow boundary (`chromaticBlood`), driven by mesh curvature (`customDataA`).
+* **Dermis Lobe (70% energy):** Broad roughness distribution simulating subcutaneous scatter.
+* **Epidermis Moisture Lobe (30% energy):** Sharp microfacet sheen simulating surface oil and moisture.
 * **Henyey-Greenstein Forward Transmission:** Simulates translucent backlight bleed through ears, nostrils, and fingers.
 * **Multi-Spectral Flesh Absorption Profile:** Wavelength-separated attenuation (`float3(1.0, 0.36, 0.10)`) mimics red light penetration through hemoglobin and deep dermis.
 * **Screen-Space Depth-Thickness Measurement:** Samples the screen-space depth buffer along incoming light rays to measure actual mesh thickness, naturally blocking translucency on thick bone/tissue while letting thin cartilage glow.

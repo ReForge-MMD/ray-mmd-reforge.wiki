@@ -57,8 +57,35 @@ graph TD
   * Replaced hard binary alpha cutout (`clip(alpha - threshold)`) with scale-invariant stochastic spatial hashing (`HASHED_ALPHA_TEST_ENABLE 1`).
   * Combined with TAA history reconstruction, produces silky-smooth, soft anti-aliased transparency for anime hair tips, eyelashes, foliage, and lace while maintaining full deferred G-buffer depth, SSAO/GTAO, and shadow reception.
 * **Detail Normal Maps & Micro-Surface Layering:**
-  * Added secondary micro-normal layer (`DETAIL_MAP_ENABLE 1`) blended onto base normals via Reoriented Normal Mapping (RNM).
-  * Built-in distance attenuation (`detailFadeDistance`) smoothly fades out micro-relief at distance to prevent moiré and shimmering.
+* **Multi-Spectral Pre-Integrated Skin Curvature SSS (Penner / Jimenez):**
+  * Integrated multi-spectral wavelength wrap ($w_r = 0.40, w_g = 0.18, w_b = 0.06$) directly into direct BRDF lighting, smoothly extending light into the shadow terminator up to $N \cdot L \le -0.35$.
+  * Added saturated chromatic blood-fringe dispersion along the shadow boundary, giving character faces, hands, and noses natural organic warmth and translucency.
+  * Preserved full energy conservation and separated forward skin diffusion from backward ear/thin feature transmission (`SubsurfaceTranslucency`).
+* **Volumetric Clouds 2.0 with Adaptive Empty Space Skipping:**
+  * Implemented coarse adaptive stepping ($\times 2.25$ stride) in empty air, reducing primary ray noise samples by more than 50% across open sky regions.
+  * Added precision boundary refinement ($0.75\times$ backstep) upon entering cloud density, preserving 100% of fine fractal wisps, multi-scattering, and Silver Lining without edge slicing.
+  * Added early ray termination on exiting the 4.5 km atmospheric boundary.
+* **CineStill 800T Multi-Scale Film Halation:**
+  * Upgraded filmic halation into a multi-octave diffusion model (blending 2nd and 3rd bloom tiers) simulating physical red wavelength back-scattering from the film polyester base.
+  * Added non-linear highlight overexposure response and silhouette edge contrast bleeding (`smoothstep(0.20, 1.10)`).
+  * Defaulted to `FILMIC_HALATION_MODE 2` for the iconic warm crimson-amber glow on practical lights, neon, and specular glints.
+* **Expanded 48-Preset Material Library (PBR & Toon):**
+  * Added 24 brand-new material presets fully mirrored in `Materials/` and `Materials/Toon/` (48 files total):
+    * **Architecture:** Brick, Concrete, Asphalt, Wet Asphalt, Parquet, Rough Wood, Ceramic Tiles, Polished Marble.
+    * **Cloth:** Leather Black, Latex, Denim, Wool, Stockings (Hashed Alpha), Lace (Hashed Alpha).
+    * **Nature:** Ground Dirt, Ground Mud, Snow (SSS + Micro-Glitter), Ice, Sand (Micro-Glitter), Tree Bark.
+    * **Sci-Fi:** Carbon Fiber (Anisotropic), Hologram (Emissive + Hashed Alpha), Cyber Grid, Diamond.
+  * All materials feature native Hex-Tiling, Hashed Alpha testing, and auto-albedo adaptation.
+* **Core Engine Performance Optimizations:**
+  * **Contact Shadows:** Hoisted view-projection matrix multiplications out of raymarching loops into clip-space homogeneous lerp.
+  * **XeGTAO:** Replaced costly trigonometric `cos/acos` evaluations with square-root horizon identities and distance-squared early culling.
+  * **Point & Spot Lights:** Added early range clipping `clip(LightRange^2 - distSq)`.
+  * **Directional Lighting:** Pre-scaled Vogel-disk PCF rotation vector outside the sample loop.
+  * **EON Diffuse BRDF:** Hoisted reciprocal calculations out of `E_FON_approx`.
+  * **SSGI Raymarching:** Replaced vector normalization divides with reciprocal square roots (`rsqrt`).
+  * **Hexagonal Bokeh DoF:** Precomputed blur distance and inverse margin factors outside the sample loop.
+  * **Water Caustics:** Statically precomputed Gerstner wave Hessian constants.
+  * **G-Buffer Normal Mapping:** Eliminated redundant texture fetches for HQ and Ultra normal modes.
 
 ### v1.19.0
 * **McGuire 2014 2D DDA SSR Engine:** Complete re-architecture of Screen-Space Reflections using Morgan McGuire & Michael Mara (2014) 2D digital differential analyzer (DDA) ray traversal. Integrated hybrid bisection and secant method root-finding with subpixel binary refinement search (`SSR_QUALITY 1..4`). Removed jitter grain and contact gap under feet; glossy and mirror reflections resolve sharply at full LOD 0.
