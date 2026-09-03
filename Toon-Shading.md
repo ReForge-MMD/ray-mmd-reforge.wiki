@@ -49,6 +49,7 @@ Notes:
 * `Editor/` is intentionally not duplicated; `Programmable/Water` and `Programmable/Wetness` are copied verbatim (legacy self-contained format, not cel-converted).
 * Emissive templates stay emissive while the PMX defines an emissive color; cel shading takes over once it is zeroed.
 * Base templates: `material_toon.fx` (hard cel) and `material_tonebased.fx` (smooth ramp). See [Materials & PBR Shading](Materials-&-PBR-Shading) for the PBR counterparts.
+* **v1.20.0 Features:** All Toon materials fully inherit **Hashed Alpha Testing** (`HASHED_ALPHA_TEST_ENABLE 1` for soft anti-aliased anime hair and eyelashes), **Detail Normal Maps** (`DETAIL_MAP_ENABLE 1`), and **Hex-Tiling** (`HEX_TILING_ENABLE 1`). Hair and Foliage presets expose `HASHED_ALPHA_TEST_ENABLE` out-of-the-box.
 
 ---
 
