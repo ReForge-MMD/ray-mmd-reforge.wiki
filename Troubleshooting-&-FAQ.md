@@ -33,7 +33,7 @@ Frequently asked questions and solutions for common setup issues in Ray-MMD ReFo
 
 ### Q: Looking through car windshields or glass from an interior cockpit camera causes dark borders, distorted background, or missing skybox.
 * **Cause:** Automotive models in MMD typically contain nested, multi-layered, or single-sided window geometry (tint mesh, inner glass, outer glass). In deferred rendering, refractive alpha passes cannot resolve complex interior-to-exterior nested transparency without forward depth peeling.
-* **Solution:** For interior cockpit shots, in MME -> `MaterialMap` tab, right-click the vehicle's window material subsets and assign `hide` (or `skylighting_none.fx`). This removes nested occlusion artifacts and gives crystal-clear interior views with complete SSGI, atmospheric fog, and Time of Day clouds.
+* **Solution:** For interior cockpit shots, in MME -> `MaterialMap` tab, right-click the vehicle's window material subsets and assign a transparent null material, hide the subsets in MME, or set their alpha to 0 in PMX Editor. This removes nested occlusion artifacts and gives crystal-clear interior views with complete SSGI, atmospheric fog, and Time of Day clouds.
 
 ---
 
