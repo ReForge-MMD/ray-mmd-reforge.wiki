@@ -68,17 +68,28 @@ Provides a constant, uniform RGBA color value.
 
 #### ⚡ Procedural Noise Generator (`ProceduralNoise`)
 High-performance procedural mathematical noise generator for synthesizing organic patterns, surface imperfections, grime masks, and micro-roughness.
+
+In real-world PBR materials, perfectly uniform surfaces do not exist. Even polished metal, clean glass, or freshly painted cars exhibit subtle surface micro-imperfections, finger smudges, dust deposition, and micro-roughness variation. Procedural noise outputs continuous scalar values in the $[0.0, 1.0]$ range that can be routed into different channels:
+
+##### Channel Routing Guide
+
+| Target Channel | Why Connect Noise Here? | Recommended Noise Algorithm |
+| :--- | :--- | :--- |
+| **Smoothness / Roughness** | **Specular Highlight Breakup:** Prevents sterile, spherical CG reflection highlights. Modulates surface glossiness with organic micro-smudges, weather wear, and handling marks. | **Perlin fBm** (broad organic variation) or **White Noise** (subtle micro-satin scatter). |
+| **Normal / Height** | **Procedural Surface Relief:** Generates tangible 3D micro-geometry (skin pores, leather grain, fabric weave, orange-peel paint, chipped plaster, or rusted pitting) without needing high-res bitmap textures. | **Voronoi** (biological pores, scales, cracked leather) or **Perlin** (rough stone, corrosion). |
+| **ColorBlend Factor (Mask)** | **Weathering, Grime & Rust:** Acts as a spatial distribution mask determining where paint is chipped, dirt accumulates, or oxidation penetrates. | **Perlin fBm** (irregular stains, fluid drip lines, and wear contours). |
+
 * **Outputs:**
-  * `Noise (RGBA)`: Monochromatic procedural noise texture.
+  * `Noise (RGBA)`: Monochromatic procedural noise texture ($R = G = B = \text{noise}, A = 255$).
 * **Properties:**
   * **Noise Type:**
-    * **Perlin fBm:** Fractal Brownian Motion multi-octave gradient noise. Excellent for clouds, marble, stone roughness, and surface wear.
-    * **Voronoi Cellular:** Distance-to-cell-edge noise. Ideal for biological skin pores, leather grain, scales, cracked plaster, and cobblestones.
-    * **White Noise:** High-frequency uniform stochastic hash. Used for microfacet jitter, film grain, and stochastic dither masks.
-  * **Scale / Frequency ($0.1 - 50.0$):** Spatial frequency of the noise pattern.
-  * **Octaves ($1 - 8$):** Number of fractal octaves added together (Perlin only). Higher values add finer micro-details.
-  * **Lacunarity ($1.0 - 4.0$):** Frequency multiplier between successive octaves (typically $2.0$).
-  * **Gain / Persistence ($0.0 - 1.0$):** Amplitude decay multiplier per octave (typically $0.5$).
+    * **Perlin fBm:** Fractal Brownian Motion multi-octave gradient noise. Produces smooth, flowing organic clouds, marble veining, fluid stains, and stone roughness.
+    * **Voronoi Cellular:** Distance-to-cell-edge noise. Generates polygonal cell clusters ideal for biological human skin pores, reptile scales, leather wrinkles, cracked mud, and hammered metal finishes.
+    * **White Noise:** High-frequency uniform stochastic hash. Used for microfacet jitter, film grain, paper texture, and eliminating color banding (dithering).
+  * **Scale / Frequency ($0.1 - 50.0$):** Spatial size of the noise pattern. Lower values ($2 - 8$) create large macro-stains; higher values ($25 - 50$) create fine micro-pores.
+  * **Octaves ($1 - 8$):** Number of fractal octaves summed together (Perlin only). Higher values add increasingly fine harmonic micro-details.
+  * **Lacunarity ($1.0 - 4.0$):** Frequency multiplier between successive octaves (standard: $2.0$).
+  * **Gain / Persistence ($0.0 - 1.0$):** Amplitude decay multiplier per octave (standard: $0.5$).
 
 ---
 
@@ -286,19 +297,52 @@ The master terminus of the material graph. Evaluates the graph, updates the real
 
 ---
 
-### Tutorial 2: Procedural Micro-Surface Detailing
-To add realistic micro-surface detail (such as fabric weave or porous metal) without high-resolution source textures:
-1. Create a `ProceduralNoise` node and set `Noise Type` to **Voronoi Cellular** with `Scale = 25.0`.
-2. Connect `Noise` $\to$ `NormalGenerator` (`Scale = 1.5`, `Filter = Scharr`).
+### Tutorial 2: Living Specular: Eliminating "Plastic" CG Highlights (Roughness Breakup)
+When 3D surfaces have uniform specular highlights, they look unnaturally synthetic. To create organic, physical micro-roughness:
+1. Start with your base roughness (from `RoughnessGenerator` or a `ColorInput` gray value).
+2. Create a `ProceduralNoise` node:
+   * Set `Noise Type` to **Perlin fBm**.
+   * Set `Scale = 6.0`, `Octaves = 4`, `Gain = 0.5`.
+3. Add a `ColorBlend` node:
+   * Connect base roughness $\to$ `Base`.
+   * Connect `ProceduralNoise` $\to$ `Blend`.
+   * Set `Blend Mode` to **Overlay** and `Factor = 0.30`.
+4. Plug the result into the `Smoothness` input pin of `RayMaterialOutput`.
+5. Rotate the light in the 3D viewport (`Ctrl + LMB`): the specular highlight will organically deform across subtle surface smudges and handling wear, instantly removing the artificial plastic look.
+
+---
+
+### Tutorial 3: Procedural Micro-Surface Detailing (Pores & Fabric Weave)
+To add realistic micro-surface detail (such as human skin pores, leather wrinkles, or fabric weave) without high-resolution source textures:
+1. Create a `ProceduralNoise` node and set `Noise Type` to **Voronoi Cellular** with `Scale = 35.0` (for skin pores) or `20.0` (for leather).
+2. Connect `Noise` $\to$ `NormalGenerator` (`Scale = 1.2`, `Filter = Scharr`, `Orientation = DirectX`).
 3. Add a `NormalBlend (RNM)` node.
 4. Plug your base macro normal into `Base Normal`, and the procedural Voronoi normal into `Detail Normal`.
-5. Set `Detail Repeat = 8.0` and `Detail Scale = 1.2`.
+5. Set `Detail Repeat = 8.0` and `Detail Scale = 1.0`.
 6. Plug the result into the `Normal` pin of `RayMaterialOutput`.
 7. Rotate the light in the 3D viewport (`Ctrl + LMB`) to observe crisp grazing-angle micro-highlights.
 
 ---
 
-### Tutorial 3: PMX Model Studio & Batch Auto-PBR
+### Tutorial 4: Multi-Channel Weathering (Rust, Patina & Dirt Masking)
+To create aged surfaces where paint is worn away by oxidation or grime:
+1. Create a `ProceduralNoise` node (`Noise Type = Perlin fBm`, `Scale = 3.5`, `Octaves = 5`). This serves as the master wear distribution mask.
+2. **Color Layering (Albedo):**
+   * Add a `ColorBlend` node (`Blend Mode = Mix`).
+   * Plug your clean paint texture/color into `Base`.
+   * Plug a dark reddish-brown rust color (`ColorInput`) into `Blend`.
+   * Connect `ProceduralNoise` into the blend factor/modulator.
+   * Connect the result to `Albedo`.
+3. **Dielectric Transition (Metalness):**
+   * Raw oxidized rust is a dielectric non-metal, whereas bare steel is a conductor.
+   * Feed the noise mask into a `RoughnessGenerator` with `Invert = true` (clean steel $= 1.0$ metallic, rust patches $= 0.0$ dielectric) and plug into `Metalness`.
+4. **Surface Relief (Normal):**
+   * Pitted rust swells outward and flakes. Feed the same `ProceduralNoise` into a `NormalGenerator` (`Scale = 2.0`, `Filter = Scharr`) and plug into `Normal`.
+5. **Result:** A fully synchronized, physically coherent material where rust patches exhibit distinct color, non-metallic dielectric response, increased micro-roughness, and raised surface relief simultaneously from a single procedural noise node.
+
+---
+
+### Tutorial 5: PMX Model Studio & Batch Auto-PBR
 To convert an entire MMD model (stage or character) to physical PBR in seconds:
 1. Click **«💃 PMX Studio»** on the top menu bar.
 2. Click **«📂 Open PMX»** and select your model file (e.g. `Cafe.pmx` or `Model.pmx`).
