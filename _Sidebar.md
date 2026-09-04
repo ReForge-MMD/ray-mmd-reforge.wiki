@@ -15,6 +15,11 @@
 
 ---
 
+### Tools & Extensions
+* **[ReForge Material Editor](ReForge-Material-Editor)**
+
+---
+
 ### Support & Reference
 * **[Troubleshooting & FAQ](Troubleshooting-&-FAQ)**
 * **[Architecture & Changelog](Architecture-&-Changelog)**
