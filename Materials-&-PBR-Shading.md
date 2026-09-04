@@ -73,6 +73,11 @@ MMD anime models are typically modeled with concave (sunken) eye geometry, causi
 * Ray-MMD ReForge includes dedicated presets for thick refractive glass (`material_glass.fx`) and anti-reflective optical spectacles (`material_glasses.fx`).
 * **Tinted presets** inherit the MMD material diffuse color into transmission: `material_glass_color.fx`, `material_glasses_color.fx`, and `material_plastic_color.fx`. `GLASS_TINT_EXPONENT` (0.25) compresses the tint towards white with hue preserved, so colored glass stays strongly transparent.
 
+> [!TIP]
+> **Best Practice for Cockpit / Car Interior Cameras:**
+> Automotive PMX models frequently contain multi-layered or single-sided window meshes (exterior glass, tint film, interior window pane, black ceramic frit borders). In a deferred rendering pipeline with single-depth G-buffers, rendering nested transparent surfaces from an interior viewpoint can cause occlusion or sorting artifacts between window layers.
+> When shooting scenes from inside a car cockpit, the industry-standard workflow in MMD is to assign `hide` (or `skylighting_none.fx`) to the vehicle's window material subsets in the MME `MaterialMap` tab. This eliminates mesh collision artifacts and guarantees pristine HDR lighting, full SSGI bounces, and unobstructed volumetric fog/skybox views through the windshield.
+
 ### Unified Alpha Cutout (0.5)
 All passes share a single alpha cutout threshold of 0.5: pixels with alpha ≥ 0.5 render as opaque cutouts through the full deferred path — so SSR, GI, and shadows apply to them correctly instead of pushing them into the forward-blended pass with its sorting artifacts. In the Wetness subsystem the threshold is additionally modulated per pixel by Interleaved Gradient Noise, dissolving semi-transparent texels into a stochastic screen-door pattern rather than clipping along hard geometry edges.
 
