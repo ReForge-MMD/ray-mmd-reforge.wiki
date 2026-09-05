@@ -48,12 +48,18 @@ Ray-MMD ReForge combines direct multi-spectral pre-integrated scattering, dual-l
   <em>Preview rendered using a procedural silky semi-matte hair material configuration.</em>
 </p>
 
+> [!TIP]
+> **ReForge Material Editor:** You can procedurally author and preview silky hair fiber normals, Marschner specular tangent shifts, and highlight breakup directly using the **Hair Strand Generator** node and the **Silky Hair** preset. See [ReForge Material Editor](ReForge-Material-Editor#tutorial-6-silky-anisotropic-hair-with-procedural-strands--marschner-tangent-shift).
+
 ### Eye Materials, `CONVEX_NORMAL` & Cornea Iris Parallax (`Materials/Eye/`)
 MMD anime models are typically modeled with concave (sunken) eye geometry, causing inverted reflections.
 * Setting `CONVEX_NORMAL 1` in `material_eye_anime.fx` automatically inverts the mesh normal curvature:
   $$\mathbf{N}_{xy} = -\mathbf{N}_{xy}$$
 * Converts flat/concave geometry into a convex refractive corneal dome with realistic spherical skylight reflections.
 * **Cornea Iris Parallax Mapping (`ComputeCorneaIrisParallax`):** Traces view-dependent refraction rays into the eye interior, giving anime and realistic eyes physical iris depth and pupil immersion without modifying mesh geometry.
+
+> [!TIP]
+> **ReForge Material Editor:** The editor's **Eye Cornea & Iris Parallax** node automatically synthesizes corneal dome normals, radial iris depth maps, limbal ring darkening, and Snell's law refraction previews with one click. See [ReForge Material Editor](ReForge-Material-Editor#tutorial-7-anime-eyes-with-convex-cornea-dome--snells-law-parallax).
 
 | Standard Eye Shading (Concave Mesh) | ReForge Convex Normal (`CONVEX_NORMAL 1`) |
 | :---: | :---: |

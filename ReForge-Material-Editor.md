@@ -207,6 +207,46 @@ Direct authoring node for Ray-MMD ReForge's dedicated `customDataA` (scalar floa
 | **Subsurface Profile** | Deep scatter radius penetration depth | Subcutaneous scatter absorption tint |
 | **Cel / Toon Shading** | Step transition threshold on $N \cdot L$ | Shadow ramp color tint |
 
+#### 💇 Procedural Hair Strand Generator (`HairStrandGenerator`)
+High-performance procedural synthesis of micro-hair fibers, anisotropic strand normals, Marschner/Kajiya-Kay specular tangent shift maps, and strand density masks.
+
+Designed specifically for Ray-MMD's Anisotropic Hair shading model (`SHADINGMODELID_HAIR`), procedural hair highlight breakup (`#define PROCEDURAL_HAIR 1`), and dual-normal RNM strand detailing.
+
+* **Inputs:** None (fully procedural).
+* **Outputs:**
+  * `Normal (Strands)`: Tangent-space normal map encoding individual fiber cross-sectional curvature, micro-ridges, and organic waviness undulations.
+  * `Tangent Shift (Silky)`: Anisotropic strand shift/jitter map (directly equivalent to `shift4.png` in Ray-MMD's `Procedural Silky/12 very shiny.fx`). Modulates the anisotropic specular highlight band for silky, lustrous reflections without hair-card mesh density. Connect directly to `Custom B` or `Albedo Sub`.
+  * `Strand Mask`: Grayscale fiber density mask ($0.0 - 1.0$) isolating individual hair locks and micro-grooves.
+* **Properties:**
+  * **Strand Density ($5.0 - 2000.0$):** Frequency/count of hair fibers across the UV texture space. (Values around $25 - 60$ simulate stylized anime hair locks; $200 - 500$ simulate ultra-fine realistic human strands).
+  * **Roughness ($0.0 - 1.0$):** High-frequency micro-striation jitter and fiber irregularity.
+  * **Waviness ($0.0 - 1.0$):** Amplitude of gentle sinusoidal strand flow and organic curling.
+  * **Wave Frequency ($0.1 - 50.0$):** Oscillation frequency of the wave curve along the strand length.
+  * **Orientation (`Vertical` / `Horizontal`):** Flow direction along the UV grid (Vertical along V or Horizontal along U).
+  * **Normal Intensity ($0.0 - 5.0$):** Tangent-space relief depth of individual hair fibers.
+
+#### 👁 Eye Cornea & Iris Parallax Generator (`EyeCorneaGenerator`)
+Physical optical lens generator for character eyes, modeling physiological human corneal anatomy, convex corneal dome normals (`CONVEX_NORMAL 1`), view-dependent Snell's law iris parallax mapping (`EYE_PARALLAX_ENABLE 1`), limbal ring darkening, and internal focal caustics.
+
+Anime and MMD character meshes are typically modeled with flat or concave (sunken) eye geometry, which causes inverted, unphysical specular reflections. This node completely fixes eye shading by generating the true physical corneal dome and optical depth field without needing 3D mesh modifications.
+
+* **Inputs:**
+  * `Iris Color (Optional RGBA)`: Flat source texture of the anime eye / iris / pupil from the PMX model.
+* **Outputs:**
+  * `Cornea Dome Normal`: Spherical convex normal map of the corneal lens. When assigned to Ray-MMD with `CONVEX_NORMAL 1`, it inverts the sunken eye normal, producing pristine spherical skylight/sun highlights that wrap naturally across the eyeball.
+  * `Iris Parallax Map`: Radial depth map ($0.0 = \text{outer cornea}, 1.0 = \text{deepest iris pit}$) representing the anterior chamber. Feeds into Ray-MMD's internal screen-space parallax raytracer (`EYE_PARALLAX_ENABLE 1`, `EYE_IRIS_DEPTH 0.05`).
+  * `Limbal & Caustic Map`: Composite RGBA map featuring:
+    * **RGB:** Limbal ring boundary darkening (anatomical dark outer ring around the iris) blended with a warm inferior focal caustic crescent (simulating light focusing through the cornea onto the lower iris).
+    * **Alpha:** Caustic mask.
+  * `Refracted Iris`: Interactive real-time Snell's law refraction preview showing how the flat iris appears when viewed through the curved refractive corneal meniscus.
+* **Properties:**
+  * **Iris Depth ($0.001 - 0.5$):** Distance between corneal dome apex and posterior iris plane (default $0.05$).
+  * **Cornea IOR ($1.0 - 2.0$):** Index of Refraction of corneal tissue (physiological human standard: $1.376$).
+  * **Limbal Ring Width ($0.01 - 0.5$):** Width of the soft dark boundary ring encircling the iris.
+  * **Limbal Darkness ($0.0 - 1.0$):** Darkness / opacity of the limbal ring.
+  * **Caustic Intensity ($0.0 - 5.0$):** Brightness of the inferior internal caustic reflection crescent.
+  * **Dome Curvature ($0.05 - 1.0$):** Curvature radius of the spherical cornea bulge.
+
 ---
 
 ### 4. Filters, Combiners & Utility Nodes
@@ -254,23 +294,36 @@ Deconstructs a packed RGBA texture into 4 individual scalar channels.
 #### 🎯 Ray-MMD Master Output (`RayMaterialOutput`)
 The master terminus of the material graph. Evaluates the graph, updates the real-time viewport, and compiles all channels into a complete Ray-MMD ReForge material package (`.fx` + textures).
 
-* **Input Pins:**
-  * `Albedo`: Base color texture map.
-  * `Albedo Sub`: Secondary albedo layer (sheen or tint).
-  * `Normal`: Tangent-space macro normal map.
-  * `Normal Detail`: High-frequency micro detail normal.
-  * `Smoothness`: Smoothness / inverse roughness map.
-  * `Metalness`: Dielectric/conductor mask.
-  * `Specular`: Microfacet specular reflectance $F_0$.
-  * `Occlusion`: Ambient occlusion cavity mask.
-  * `Parallax`: Depth / displacement height map.
-  * `Emissive`: Self-illumination color map.
-  * `Custom A`: Dedicated parameter map for active shading model.
-  * `Custom B`: Dedicated color map for active shading model.
+* **Input Pins (14 Channels):**
+  * `0: Albedo`: Base color texture map.
+  * `1: Albedo Sub`: Secondary albedo layer (sheen or tint).
+  * `2: Alpha`: Scalar opacity / cutout mask.
+  * `3: Normal`: Tangent-space macro normal map.
+  * `4: Roughness / Smoothness`: Microfacet roughness or smoothness map.
+  * `5: Metalness`: Dielectric/conductor mask ($0.0 = \text{dielectric}, 1.0 = \text{metal}$).
+  * `6: Specular`: Microfacet specular reflectance $F_0$ color map.
+  * `7: AO`: Ambient occlusion cavity mask.
+  * `8: Height`: Depth / displacement height map.
+  * `9: Emissive`: Self-illumination color map.
+  * `10: Custom A`: Dedicated scalar parameter map for active shading model.
+  * `11: Custom B`: Dedicated color / vector map for active shading model.
+  * `12: Detail Normal`: High-frequency micro detail normal.
+  * `13: Normal Sub`: Secondary normal map (e.g. hair strands, clothing weave) blended via Reoriented Normal Mapping (RNM).
 * **Settings:**
   * **Material Name:** Prefix used when exporting `.fx` and textures.
   * **Shading Model:** `0: Standard`, `1: Skin`, `3: Anisotropy`, `4: Glass`, `5: Cloth`, `6: ClearCoat`, `7: Subsurface`, `8: CelShading`, `9: ToonShading`.
   * **Roughness Mode:** When checked, automatically inverts the connected Roughness input into Ray-MMD's native Smoothness convention ($S = 1.0 - R$).
+  * **Sub-Normal Controls:**
+    * `Scale ($0.0 - 5.0$)`: Multiplier for the secondary normal strength.
+    * `Loop / Tiling ($0.1 - 100.0$)`: UV tiling repeat factor for `normal_sub.png`.
+    * Viewport features full real-time Reoriented Normal Mapping (RNM) composite preview.
+  * **Hair & Eye Special FX:**
+    * `Procedural Hair Enable`: Emits `#define PROCEDURAL_HAIR 1` in exported `.fx` to activate Ray-MMD's multi-frequency harmonic highlight breakup equation (`hairNoise = sin(nx) * 0.4 + sin(nx * 1.732) * 0.3 + sin(nx * 3.1415) * 0.3`).
+    * `Procedural Hair Scale` ($0.1 - 100.0$) & `Intensity` ($0.0 - 2.0$): Spatial frequency and highlight perturbation amplitude.
+    * `Convex Normal Enable`: Emits `#define CONVEX_NORMAL 1` in exported `.fx` to invert eye mesh curvature ($\mathbf{N}_{xy} = -\mathbf{N}_{xy}$), turning flat or concave anime eyes into convex refractive corneal domes.
+    * `Eye Parallax Enable`: Emits `#define EYE_PARALLAX_ENABLE 1` in exported `.fx` to activate screen-space Snell's law refraction raymarching across the anterior chamber.
+    * `Eye Iris Depth` ($0.001 - 0.5$): Sets `EYE_IRIS_DEPTH` ($0.05$).
+    * `Eye Cornea IOR` ($1.0 - 2.0$): Sets `EYE_CORNEA_IOR` ($1.376$).
   * **Emissive Blink Mode:**
     * `0: None`: Static glow.
     * `1: Constant Frequency`: Sinusoidal pulsing with independent RGB frequency control.
@@ -358,12 +411,63 @@ To convert an entire MMD model (stage or character) to physical PBR in seconds:
 
 ---
 
+### Tutorial 6: Silky Anisotropic Hair with Procedural Strands & Marschner Tangent Shift
+To author lustrous anime or realistic character hair with physical anisotropic highlight breakup:
+1. From the top menu **«Presets»**, select **«✨ Silky Hair (Anisotropic + Strands)»**, or build manually:
+2. **Hair Base Setup:**
+   * In `RayMaterialOutput`, set `Shading Model` to **3: Anisotropy** (`SHADINGMODELID_HAIR`).
+   * Set base `Albedo Color` to your desired hair shade (e.g. golden blonde or chestnut brown).
+   * Under `Hair & Eye Special FX`, check **«Procedural Hair Enable»** with `Scale = 50.0` and `Intensity = 0.5`. This activates Ray-MMD's mathematical highlight perturbation equation.
+3. **Procedural Strand Generation:**
+   * Create a `HairStrandGenerator` node:
+     * Set `Strand Density = 35.0` (for broad anime locks) or `150.0` (for fine fibers).
+     * Set `Roughness = 0.35`, `Waviness = 0.15`, `Wave Frequency = 6.0`.
+     * Choose `Orientation = Vertical` (matching hair UV flow).
+4. **Channel Wiring:**
+   * Connect `Normal (Strands)` $\to$ `Normal Sub` (Pin 13) of `RayMaterialOutput`.
+   * Set `Normal Sub Scale = 1.2` and `Normal Sub Loop = 1.0`. The editor blends this with your head/card macro normal using Reoriented Normal Mapping (RNM).
+   * Connect `Tangent Shift (Silky)` $\to$ `Custom B` (Pin 11). This provides the microfacet shift jitter (equivalent to `shift4.png`) required for Kajiya-Kay / Marschner secondary specular rings.
+   * Connect `Strand Mask` into a `RoughnessGenerator` $\to$ `Roughness` (Pin 4) to ensure specular glossiness follows individual hair fiber depths.
+5. **Result:** Crisp, unbroken anisotropic specular rings that catch light from any angle with silky microscopic fiber relief.
+
+---
+
+### Tutorial 7: Anime Eyes with Convex Cornea Dome & Snell's Law Parallax
+To eliminate flat or sunken "dead" anime eye reflections and achieve deep, living gaze reflections:
+1. From the top menu **«Presets»**, select **«👁 Anime Eye (Cornea Dome + Iris Parallax)»**, or build manually:
+2. **Source Texture:**
+   * Add an `ImageInput` node and load your character's flat iris/pupil texture.
+3. **Cornea & Parallax Synthesis:**
+   * Add an `EyeCorneaGenerator` node and connect `ImageInput` $\to$ `Iris Color (Optional)`.
+   * Configure anatomical properties:
+     * `Iris Depth = 0.05` (anterior chamber depth).
+     * `Cornea IOR = 1.376` (physical human corneal refractive index).
+     * `Limbal Ring Width = 0.08`, `Limbal Darkness = 0.70`.
+     * `Caustic Intensity = 0.35`, `Dome Curvature = 1.0`.
+4. **Master Output Wiring:**
+   * In `RayMaterialOutput`, select `Shading Model = 0: Standard` or `6: ClearCoat`.
+   * Under `Hair & Eye Special FX`:
+     * Check **«Convex Normal Enable»** (`CONVEX_NORMAL 1`).
+     * Check **«Eye Parallax Enable»** (`EYE_PARALLAX_ENABLE 1`).
+     * Set `Iris Depth = 0.05` and `Cornea IOR = 1.376`.
+   * Connect `Refracted Iris` $\to$ `Albedo` (Pin 0).
+   * Connect `Cornea Dome Normal` $\to$ `Normal` (Pin 3).
+   * Connect `Iris Parallax Map` $\to$ `Parallax` (Pin 8).
+   * Connect `Limbal & Caustic Map` $\to$ `Albedo Sub` (Pin 1).
+   * Set `Smoothness = 0.95` (mirror-gloss wet corneal tear film).
+5. **Result:** The flat eye mesh instantly transforms into a convex optical lens. Rotating the light (`Ctrl + LMB`) creates spherical highlights that wrap around the cornea, while viewing at oblique angles reveals deep 3D iris immersion with Snell's law refraction.
+
+---
+
 ## Ray-MMD Mapping Convention Summary
 
 | Channel Name | Texture Format | Value Range | Ray-MMD HLSL Macro |
 | :--- | :--- | :--- | :--- |
 | **Albedo** | sRGB RGBA | $0.0 - 1.0$ | `ALBEDO_MAP_ENABLE` |
+| **Albedo Sub** | sRGB RGBA | $0.0 - 1.0$ | `ALBEDO_SUB_ENABLE` |
 | **Normal** | Linear DirectX (-Y) | $\pm 1.0$ | `NORMAL_MAP_ENABLE` |
+| **Normal Sub** | Linear DirectX (-Y) | $\pm 1.0$ | `NORMAL_SUB_MAP_ENABLE` (`normalSubMapScale`) |
+| **Detail Normal** | Linear DirectX (-Y) | $\pm 1.0$ | `DETAIL_NORMAL_MAP_ENABLE` |
 | **Smoothness** | Linear Grayscale | $0.0\text{ (rough)} - 1.0\text{ (smooth)}$ | `SMOOTHNESS_MAP_ENABLE` |
 | **Metalness** | Linear Grayscale | $0.0\text{ (dielectric)} - 1.0\text{ (metal)}$ | `METALIC_MAP_ENABLE` |
 | **Occlusion** | Linear Grayscale | $0.0\text{ (shadowed)} - 1.0\text{ (open)}$ | `OCCLUSION_MAP_ENABLE` |
@@ -371,3 +475,6 @@ To convert an entire MMD model (stage or character) to physical PBR in seconds:
 | **Emissive** | sRGB / HDR RGB | $0.0 - 20.0+$ | `EMISSIVE_MAP_ENABLE` |
 | **Custom A** | Linear Grayscale | Shading Model Dependent | `CUSTOM_ENABLE` (`customDataA`) |
 | **Custom B** | Linear RGB | Shading Model Dependent | `CUSTOM_ENABLE` (`customDataB`) |
+| **Procedural Hair** | Algorithmic HLSL | High-frequency harmonic perturbation | `#define PROCEDURAL_HAIR 1` |
+| **Convex Eye Normal** | Algorithmic HLSL | Inverted tangent curvature $\mathbf{N}_{xy} = -\mathbf{N}_{xy}$ | `#define CONVEX_NORMAL 1` |
+| **Eye Iris Parallax** | Screen-Space Raymarch | Snell's law refraction raymarching | `#define EYE_PARALLAX_ENABLE 1` |
