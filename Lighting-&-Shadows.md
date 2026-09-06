@@ -87,9 +87,11 @@ In standard MMD / Ray-MMD setups, environment IBL and ambient skylight diffuse u
 
 ### Dedicated Controller (`SkyVisibilityController.pmx`)
 Load `SkyVisibilityController.pmx` into your scene to dynamically balance sky occlusion:
-* **`SkyVisIntensity+` / `SkyVisIntensity-`:** Boosts or attenuates overall macro sky shadowing.
-* **`SkyVisRadius+` / `SkyVisRadius-`:** Modulates the overhead occluder search footprint (coverage extends up to 400 world units with seamless distance falloff).
-* **`SkyVisMinLight+`:** Raises minimum ambient floor to prevent total blackness in deeply covered interiors.
+* **`Intensity+` / `Intensity-`** (alias: `SkyVis+` / `SkyVis-`): Amplifies macro sky occlusion up to 3× or attenuates it down to 0.
+* **`Radius+` / `Radius-`:** Modulates the overhead occluder search footprint (up to 2.5× wider or 0.25× narrower; coverage extends up to 400 world units with seamless distance falloff).
+* **`Floor+` / `Floor-`:** Raises minimum ambient floor up to 0.6 or drops it to 0.0 to allow pitch-black occlusion in deep tunnels and interior rooms.
+* **`Contrast+` / `Contrast-`:** Adjusts the occlusion power curve exponent (up to 2.5× sharper or 0.4× softer).
+* **`Position` (Center Bone):** World-space bone allowing you to explicitly anchor the 400-unit heightfield map center over any character, vehicle, or point of interest.
 
 ---
 

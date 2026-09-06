@@ -51,8 +51,7 @@ graph TD
 * **Top-Down Sky Visibility & Macro Heightfield AO (Snowdrop Engine / GDC 2016):**
   - Implemented directional horizon search and cone-tracing ambient occlusion (`Shader/SkyVisibility.fxsub`, `Shader/SkyVisibilityPass.fxsub`).
   - Solves the longstanding ambient light leaking problem where outdoor skylight / ambient IBL illuminated covered spaces under canopies, bridges, roofs, porches, and open doorways.
-  - Spatial screen-space evaluation that preserves outdoor diffuse skylight on open structures while occluding covered regions (unlike the global `EnvDiffLight-` hack).
-  - Dedicated controller [SkyVisibilityController.pmx](file:///e:/Projects/Github/ray-mmd/SkyVisibilityController.pmx) with morphs for fine-tuning intensity, radius, and minimum ambient floor.
+  - Dedicated controller [SkyVisibilityController.pmx](file:///e:/Projects/Github/ray-mmd/SkyVisibilityController.pmx) with morphs for fine-tuning intensity (`Intensity+`/`-`), search radius (`Radius+`/`-`), ambient floor (`Floor+`/`-`), contrast curve (`Contrast+`/`-`), and center bone positioning.
   - Eliminated boundary clipping line and expanded occluder search footprint to 400 world units with distance falloff, fixing false overhead planar darkening.
   - Correct pipeline pass ordering in [ray.fx](file:///e:/Projects/Github/ray-mmd/ray.fx): evaluated strictly before SSGI to ensure physically grounded indirect bounce light.
 
