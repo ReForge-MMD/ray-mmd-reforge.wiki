@@ -54,6 +54,10 @@ graph TD
   - Dedicated controller [SkyVisibilityController.pmx](file:///e:/Projects/Github/ray-mmd/SkyVisibilityController.pmx) with morphs for fine-tuning intensity (`Intensity+`/`-`), search radius (`Radius+`/`-`), ambient floor (`Floor+`/`-`), contrast curve (`Contrast+`/`-`), and center bone positioning.
   - Eliminated boundary clipping line and expanded occluder search footprint to 400 world units with distance falloff, fixing false overhead planar darkening.
   - Correct pipeline pass ordering in [ray.fx](file:///e:/Projects/Github/ray-mmd/ray.fx): evaluated strictly before SSGI to ensure physically grounded indirect bounce light.
+* **Separable SSSS Miniature Scale-Invariance & Normal Preservation:**
+  - Restored scale-invariant bilateral depth tolerance (`max(linearDepth * 0.035f, 1e-4f)` + tap span), removing the hardcoded `0.08` floor that leaked blur across tiny/doll-size characters.
+  - Clamped blur kernel footprint to 24px (`maxStep = 24.0f * ViewportOffset2`), preventing close-up macro shots from swallowing miniature models into mush.
+  - Upgraded normal rejection to power-law metric (`pow(saturate(dot(N1, N)), 1.25)`), preserving smooth blur across organic limb curves while strictly rejecting backfaces and perpendicular geometry ($N_1 \cdot N \le 0$) across nostrils, eyelids, and fingers.
 
 ### v1.20.2
 * **Skin Shading & Subsurface Diffusion (SSSS) Refinements:**
