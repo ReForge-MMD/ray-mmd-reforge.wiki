@@ -4,7 +4,7 @@
 
 ---
 
-## 1. Global Illumination (SSGI 2.0)
+## 1. Global Illumination (SSGI 3.0)
 
 ```hlsl
 // Global Illumination (Screen-Space Raytraced GI)
@@ -13,17 +13,15 @@
 // 2 : Indirect  // UE5-style Multi-Bounce Global Illumination & ambient room radiance
 #define GI_ENABLE 2
 
-// GI Quality (Ray-LAB SSGI Presets)
-// 1 : 4 directions * 4 samples
-// 2 : 6 directions * 4 samples
-// 3 : 8 directions * 4 samples   (Default / Recommended)
-// 4 : 6 directions * 8 samples
-// 5 : 8 directions * 8 samples
-// 6 : 12 directions * 12 samples
-// 7 : 16 directions * 16 samples
-#define GI_QUALITY 3
+// GI Quality (SSGI 3.0 3D Hemisphere Raymarching Presets)
+// 1 : Low       (Ray Steps: 12; Ray Count: 4)  - Fast preview, prevents geometry skipping
+// 2 : Medium    (Ray Steps: 12; Ray Count: 8)  - Balanced real-time viewport performance
+// 3 : High      (Ray Steps: 14; Ray Count: 12) - Rich indirect bounce for complex scenes
+// 4 : Cinematic (Ray Steps: 16; Ray Count: 20) - Maximum fidelity for high-resolution renders
+#define GI_QUALITY 1
 
-// Specular GI (Fresnel-weighted indirect specular from denoised GI radiance)
+// Specular GI: reuses the denoised GI radiance as a local indirect specular term (Fresnel-weighted).
+// Fills colored indirect reflections on rough surfaces where mirror SSR misses and the IBL cubemap is too blurry.
 // 0 : Disabled
 // 1 : Enable
 #define SSGI_SPECULAR_GI 1
@@ -31,7 +29,7 @@
 
 * **`GI_ENABLE 1 (Accent)`:** Ideal for outdoor scenes and stylized projects where only local micro-bounces and emissive neon glow are needed.
 * **`GI_ENABLE 2 (Indirect)`:** Ideal for indoor scenes, rooms, and high-fidelity cinematic rendering with wide diffuse bouncing across the environment.
-* **`GI_QUALITY`:** Controls angular direction count and radial step count. Quality 3 offers a sweet spot between performance and fidelity.
+* **`GI_QUALITY`:** Configures stratified 3D hemisphere ray counts and step density. Level 1–2 is recommended for interactive viewport playback; Level 3–4 is recommended for final offline video export.
 * **`SSGI_SPECULAR_GI 1`:** Fills colored indirect reflections on rough surfaces where mirror SSR misses and the IBL cubemap is too blurry. Automatically disabled for skin, glass, and emissive materials.
 
 ---

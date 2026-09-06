@@ -7,7 +7,7 @@
 
 ### Core Documentation
 * **[Configuration Reference (ray.conf)](Configuration-Guide-(ray.conf))**
-* **[Global Illumination (SSGI 2.0)](Global-Illumination-(SSGI-2.0))**
+* **[Global Illumination (SSGI 3.0)](Global-Illumination-(SSGI-3.0))**
 * **[Materials & PBR Shading](Materials-&-PBR-Shading)**
 * **[Toon Shading](Toon-Shading)**
 * **[Lighting & Shadows](Lighting-&-Shadows)**

@@ -13,7 +13,7 @@ graph TD
     A[Geometry & Material Passes] --> B[G-Buffer MRT Generation]
     B --> C[Octahedral Normal Encoding & Math Core]
     B --> D[Shadow Cascades, PCSS & Contact Shadows]
-    B --> E[Screen-Space Global Illumination SSGI 2.0]
+    B --> E[Screen-Space Global Illumination SSGI 3.0]
     B --> F[McGuire 2D DDA Screen-Space Reflections SSR]
     B --> G[GTAO / HBSSDO Ambient Occlusion & Temporal Denoise]
     B --> H[Directional Water Caustics]
@@ -44,6 +44,27 @@ graph TD
 ---
 
 ## 3. Version History
+
+### v1.20.2
+* **Skin Shading & Subsurface Diffusion (SSSS) Refinements:**
+  * **Intrinsic Epidermal Baseline Wrap:** Added wavelength-dependent baseline wrap (`baseWrap = float3(0.45, 0.22, 0.08)`) in `Shader/BRDF.fxsub` (`SubsurfaceShadingPreIntegratedSkin`), allowing red spectrum light to bleed 45% past the terminator into deep shadow on flat and cylindrical geometry (arms, torso, neck), eliminating harsh cutoffs.
+  * **Continuous $C^1$ Quadratic Terminator Envelope:** Replaced non-differentiable tent falloff with smooth quadratic curve `saturate(1 - (N.L)^2)`, eliminating micro-artifacts and intensity ridges along shadow edges.
+  * **Hardware Bilinear SSSS Convolution:** Converted `SSSSBlurX` and `SSSSBlurY` in `ray.fx` from point sampling to hardware bilinear filtering, eliminating subpixel stepping and dither noise.
+  * **Relaxed Bilateral Filter Weights (`Shader/PostProcessScattering.fxsub`):** Converted normal rejection weights to Half-Lambert metric (`saturate(dot * 0.5 + 0.5)`), increased scale-invariant depth tolerance, expanded close-up kernel clamp to 48px, and removed unblurred shadow blendback on skin.
+  * **Curvature Regularization & Shadow Clip Protection:** Clamped finite-difference denominator (`max(deltaP_sq, 1e-3f)`) in material subroutines and bypassed early-out `clip(shadow - 1e-5)` on skin materials.
+
+### v1.20.1
+* **Next-Gen SSGI 3.0 Architectural Overhaul:**
+  * Ground-up redesign of Screen-Space Global Illumination inspired by Unreal Engine 5 Lumen SSRT (`Shader/SSGI/SSGI_Trace.fxsub`, `Shader/SSGI/SSGI_Filter.fxsub`, `Shader/SSGI/SSGI_Resolve.fxsub`).
+  * **Tom Duff et al. (2017) Orthonormal Tangent Basis:** Branchless 8-instruction coordinate frame construction around surface normals without trigonometric functions.
+  * **Stratified Halton (2, 3) Cosine Hemisphere Rays:** Focused ray density where radiative transfer is mathematically greatest.
+  * **Per-Pixel IGN Rotation:** Full $[0, 2\pi)$ direction set rotation via Interleaved Gradient Noise with decoupled elevation and step jitter, eliminating radial banding and grazing self-intersections.
+  * **Analytical Screen-Edge Clipping (`ClipRayToScreenEdge`):** Analytical ray step scaling to viewport boundaries with smooth vignetting and seamless IBL environment fallback.
+  * **Adaptive Depth Thickness Gating:** Dynamic depth threshold test with backface rejection to prevent light leaks through fingers, ears, and thin walls.
+  * **Dyadic À-Trous Cross-Bilateral Reconstruction:** 5x5 Karis luminance outlier rejection, dyadic stride $1.0 \to 2.0$, and tangent-plane distance edge-stopping (`BilateralPlaneWeight`) preserving gradients across tilted surfaces and character curves.
+  * **Calibrated Quality Presets:** Low (4/12), Medium (8/12), High (12/14), and Cinematic (20/16).
+  * **Multi-Bounce Fix:** Corrected visibility term handling to prevent double attenuation when combining SSAO/SSDO with diffuse indirect light.
+  * **Repository Governance:** Added GitHub Issue forms (`.github/ISSUE_TEMPLATE/`), PR checklist, and `CONTRIBUTING.md`.
 
 ### v1.20.0
 * **Practical Real-Time Hex-Tiling (Mikkelsen 2022):**
