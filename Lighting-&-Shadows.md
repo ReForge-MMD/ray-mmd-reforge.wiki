@@ -66,6 +66,33 @@ Ray-MMD ReForge features real-time screen-space directional water caustics (`WAT
 
 ---
 
+## 5. Top-Down Sky Visibility & Macro Heightfield AO (Snowdrop Engine)
+
+Ray-MMD ReForge introduces real-time directional sky visibility and heightfield macro ambient occlusion inspired by Ubisoft's **Snowdrop Engine** (GDC 2016):
+
+### The Problem It Solves
+In standard MMD / Ray-MMD setups, environment IBL and ambient skylight diffuse uniformly illuminate all surfaces regardless of overhead geometry. Characters standing under canopies, roofs, bridges, porches, or inside open doorways suffer from severe **ambient light leaking**, glowing unnaturally in covered spaces.
+
+* **The Crude Hack (`EnvDiffLight-`):** Often attempted in the community, this morph acts as a global dimmer that kills sky diffuse lighting everywhere across the entire scene, plunging distant open-sky buildings and roads into flat, pitch-black darkness.
+* **The Snowdrop Solution (`SkyVisibility`):** Evaluates spatial overhead occlusion directly from scene depth using directional horizon search and cone tracing. Surfaces with clear sky exposure retain full vibrant daylight, while surfaces under overhead geometry receive realistic macro ambient shadowing.
+
+### Configuration (`ray.conf`)
+```hlsl
+// Top-Down Sky Visibility / Heightfield Ambient Occlusion (Snowdrop Engine / GDC 2016)
+// 0 : Disabled
+// 1 : Enabled (Fast 4-direction horizon search)
+// 2 : Enabled (Cinematic 8-direction cone-tracing)
+#define SKY_VISIBILITY_ENABLE 2
+```
+
+### Dedicated Controller (`SkyVisibilityController.pmx`)
+Load `SkyVisibilityController.pmx` into your scene to dynamically balance sky occlusion:
+* **`SkyVisIntensity+` / `SkyVisIntensity-`:** Boosts or attenuates overall macro sky shadowing.
+* **`SkyVisRadius+` / `SkyVisRadius-`:** Modulates the overhead occluder search footprint (coverage extends up to 400 world units with seamless distance falloff).
+* **`SkyVisMinLight+`:** Raises minimum ambient floor to prevent total blackness in deeply covered interiors.
+
+---
+
 | Disabled (`CONTACT_SHADOW_QUALITY 0`) | Enabled (`CONTACT_SHADOW_QUALITY 2`) | Debug Raymarch Buffer |
 | :---: | :---: | :---: |
 | ![Contact Shadows Off](images/contact_shadows_off.png) | ![Contact Shadows On](images/contact_shadows_on.png) | ![Contact Shadows Debug](images/contact_shadows_on_debug.png) |

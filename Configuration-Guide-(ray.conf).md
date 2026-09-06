@@ -58,10 +58,19 @@
 // 0 : Disabled
 // 1 : Enabled (Rock-solid stabilized contact occlusion)
 #define AO_TEMPORAL_DENOISE 1
+
+// Top-Down Sky Visibility / Heightfield Ambient Occlusion (Snowdrop Engine / GDC 2016)
+// Captures long-range macro ambient occlusion from large overhead structures (bridges, roofs, canopies, tunnels)
+// preventing outdoor skylight / ambient IBL from leaking into covered spaces.
+// 0 : Disabled
+// 1 : Enabled (Fast 4-direction horizon search)
+// 2 : Enabled (Cinematic 8-direction cone-tracing)
+#define SKY_VISIBILITY_ENABLE 2
 ```
 
 * **`SSAO_TYPE 2 (GTAO)`:** Upgraded to reference XeGTAO architecture with cosine horizon integration and Jimenez multi-bounce color approximation.
 * **`AO_TEMPORAL_DENOISE 1`:** Stabilizes occlusion by accumulating temporal history across frames using view-projection reprojection and 3x3 neighborhood box clamping.
+* **`SKY_VISIBILITY_ENABLE`:** Snowdrop Engine heightfield macro occlusion. Level 1 provides high-performance 4-direction horizon testing; Level 2 provides 8-direction cinematic cone tracing. Controlled dynamically in MMD via `SkyVisibilityController.pmx`.
 
 ---
 
