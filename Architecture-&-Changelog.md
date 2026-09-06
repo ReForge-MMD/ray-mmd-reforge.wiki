@@ -47,6 +47,18 @@ graph TD
 
 ## 3. Version History
 
+### v1.20.4
+* **SkyVisibility Neutral Baseline & Bidirectional Controller Scaling:**
+  - Re-calibrated default baseline occlusion intensity from 1.0 down to **0.60** (`mSkyVisibilityIntensity`), preventing automatic saturation/clipping under covered geometry.
+  - Re-mapped `Intensity+` / `SkyVis+` morph to scale up to **1.35×**, allowing artists to dramatically deepen macro overhead shadows when desired.
+  - Re-mapped `Intensity-` / `SkyVis-` morph to smoothly scale down to **0.0**, enabling full attenuation and disabling of overhead occlusion.
+  - Fixed downward normal penalty in `Shader/SkyVisibility.fxsub` so it exclusively activates on downward-tilted undersides ($N_y < 0$) without falsely inflating occlusion on upright geometry or open outdoor walls.
+  - Raised default ambient floor to 0.08 to prevent pitch-black artifacts in deeply covered spaces.
+* **Separable SSSS Miniature Scale-Invariance & Normal Preservation:**
+  - Restored scale-invariant bilateral depth tolerance (`max(linearDepth * 0.035f, 1e-4f)` + tap span), removing the hardcoded `0.08` floor that leaked blur across tiny/doll-size characters.
+  - Clamped blur kernel footprint to 24px (`maxStep = 24.0f * ViewportOffset2`), preventing close-up macro shots from swallowing miniature models into mush.
+  - Upgraded normal rejection to power-law metric (`pow(saturate(dot(N1, N)), 1.25)`), preserving smooth blur across organic limb curves while strictly rejecting backfaces and perpendicular geometry ($N_1 \cdot N \le 0$) across nostrils, eyelids, and fingers.
+
 ### v1.20.3
 * **Top-Down Sky Visibility & Macro Heightfield AO (Snowdrop Engine / GDC 2016):**
   - Implemented directional horizon search and cone-tracing ambient occlusion (`Shader/SkyVisibility.fxsub`, `Shader/SkyVisibilityPass.fxsub`).
@@ -54,10 +66,6 @@ graph TD
   - Dedicated controller [SkyVisibilityController.pmx](file:///e:/Projects/Github/ray-mmd/SkyVisibilityController.pmx) with morphs for fine-tuning intensity (`Intensity+`/`-`), search radius (`Radius+`/`-`), ambient floor (`Floor+`/`-`), contrast curve (`Contrast+`/`-`), and center bone positioning.
   - Eliminated boundary clipping line and expanded occluder search footprint to 400 world units with distance falloff, fixing false overhead planar darkening.
   - Correct pipeline pass ordering in [ray.fx](file:///e:/Projects/Github/ray-mmd/ray.fx): evaluated strictly before SSGI to ensure physically grounded indirect bounce light.
-* **Separable SSSS Miniature Scale-Invariance & Normal Preservation:**
-  - Restored scale-invariant bilateral depth tolerance (`max(linearDepth * 0.035f, 1e-4f)` + tap span), removing the hardcoded `0.08` floor that leaked blur across tiny/doll-size characters.
-  - Clamped blur kernel footprint to 24px (`maxStep = 24.0f * ViewportOffset2`), preventing close-up macro shots from swallowing miniature models into mush.
-  - Upgraded normal rejection to power-law metric (`pow(saturate(dot(N1, N)), 1.25)`), preserving smooth blur across organic limb curves while strictly rejecting backfaces and perpendicular geometry ($N_1 \cdot N \le 0$) across nostrils, eyelids, and fingers.
 
 ### v1.20.2
 * **Skin Shading & Subsurface Diffusion (SSSS) Refinements:**
