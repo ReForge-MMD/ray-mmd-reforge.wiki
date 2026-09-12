@@ -21,27 +21,31 @@ Ray-MMD ReForge is a Physically Based Rendering (PBR) engine utilizing metallic-
 
 ## 2. Specialized Shading Features
 
-### Pre-Integrated Curvature SSS & Dual-Lobe Skin Specular (`SHADINGMODELID_SKIN`)
-Ray-MMD ReForge combines direct multi-spectral pre-integrated scattering, dual-lobe specular, and physical screen-space SSSS:
-* **Pre-Integrated Wavelength Wrap:** Direct light wraps softly into shadow down to $N \cdot L \le -0.35$ using multi-spectral penetration widths ($w_r = 0.40, w_g = 0.18, w_b = 0.06$), eliminating harsh light falloff on cheeks and limbs.
-* **Chromatic Blood Terminator Bleed:** Saturated blood-scatter fringe along the shadow boundary (`chromaticBlood`), driven by mesh curvature (`customDataA`).
-* **Dermis Lobe (70% energy):** Broad roughness distribution simulating subcutaneous scatter.
-* **Epidermis Moisture Lobe (30% energy):** Sharp microfacet sheen simulating surface oil and moisture.
-* **Henyey-Greenstein Forward Transmission:** Simulates translucent backlight bleed through ears, nostrils, and fingers.
-* **Multi-Spectral Flesh Absorption Profile:** Wavelength-separated attenuation (`float3(1.0, 0.36, 0.10)`) mimics red light penetration through hemoglobin and deep dermis.
-* **Screen-Space Depth-Thickness Measurement:** Samples the screen-space depth buffer along incoming light rays to measure actual mesh thickness, naturally blocking translucency on thick bone/tissue while letting thin cartilage glow.
-* **Scale-Invariant Scattering:** The SSSS blur kernel is clamped (16px) with kernel-relative world-space tolerance, so macro shots of miniature models keep correct scatter radius; translucency probes march past sky holes and NaN guards protect view-facing normals.
-* **Normal-Preserving Bilateral SSSS Filter:** Protects fine facial contours (eyelids, creases, nostrils) from cross-boundary blur bleeding.
-* **Physical Energy Budget:** Skin albedo is clamped to real dermal reflectance (10–45%) so direct light, IBL, SSS, and GI all stay physical; additive SSS is capped to incident irradiance (`SKIN_SSS_ENERGY_BUDGET`), IBL cavity light-bleed is bounded, skin bounce emission is clamped to a gain-invariant reference level (`SKIN_GI_EMISSION_SCALE 0.04`) so boosted SSGI never turns skin into a light source, and scattered skin AO is unified under `SKIN_AO_STRENGTH` (0.75 since v1.15.0).
+### Unified UE Skin SSS Toolchain & Texture-Space Diffusion (`SHADINGMODELID_SKIN`)
+Ray-MMD ReForge combines the Unreal Engine artist subsurface toolchain, optimized dual-lobe microfacet specular, and camera distance-invariant texture-space SSS diffusion:
+* **Unreal Engine Subsurface Toolchain:** Direct lighting evaluates WrappedDiffuse ($w=1/3, n=1.5$) with AO-scaled BackScatter, view-dependent InScatter, and Beer-Lambert transmission with HSV-luminance-preserving hue shifting.
+* **Henyey-Greenstein Backlit Forward Glow (`SubsurfaceShadingBacklitGlow`):** Simulates translucent forward transmission through thin tissue (ears, nostrils, fingers) using Henyey-Greenstein phase evaluation at refraction-corrected view angles (`SKIN_BACKLIT_STRENGTH`, `SKIN_BACKLIT_G 0.76`).
+* **Texture-Space SSS Diffusion (`SSSS_TEXSPACE 1`):** Direct sun irradiance renders into the character's UV atlas once per frame and convolves with the Christensen-Burley profile in model UV space. The scatter radius remains strictly invariant to camera distance and completely eliminates screen-space silhouette haloing and light bleeding into hair or background geometry.
+* **Calibrated Skin Shadows & Indirect Lighting (v1.20.14):**
+  * Softened ambient occlusion (`SKIN_AO_STRENGTH 0.50`) prevents facial contours and deep creases from crushing into blackness.
+  * Broadened light dermal reflectance (`SKIN_GI_REFLECTANCE_LIGHT 0.68f`) preserves authored texture warmth.
+  * Dynamic albedo multi-bounce interreflection curve ($1.0 + \frac{\text{albedo} \cdot 2.2}{\max(1.0 - \text{albedo} \cdot 0.5, 0.1)}$) and linearized cavity occlusion prevent unnatural dark shadowing under SSPT/SSGI.
+  * Subtle indirect specular GI sheen (`specGi * 0.25f`) preserves volumetric depth in shadowed silhouettes.
+* **Optimized Dual-Lobe Skin Specular:** Evaluates Smith joint visibility and Fresnel once for the blended microfacet distribution (70% broad dermal, 30% tight epidermal/sebum layer), halving instruction count while maintaining dual-lobe realism.
 
 <p align="center">
   <img src="images/skin_dual_lobe.png" alt="Dual-Lobe Skin Specular Showcase" width="700"/>
 </p>
 
-### Kajiya-Kay Anisotropic Hair (`SHADINGMODELID_HAIR`)
+### Kajiya-Kay Anisotropic Hair & Band-Limited Hashed Alpha (`SHADINGMODELID_HAIR`)
 * Implements dual-highlight tangent-shifted specular:
   * **Primary Lobe (R):** Sharp specular shifted towards the root.
   * **Secondary Lobe (TRT):** Broader transmission highlight shifted towards the tip, tinted by hair albedo.
+  * **Burley 2012 Aspect Ratio Parameterization:** Energy-preserving anisotropic aspect ratio parameterization for `SpecularBRDF_GGXAniso`, producing smooth highlights without sub-pixel shimmering or crawling noise.
+* **Band-Limited Hashed Alpha Hair Cutout (v1.20.10):** Stochastic alpha testing is strictly band-limited to boundary fringe texels (`[ALPHA_THRESHOLD ± 0.12]`) using Dave Hoskins' polynomial `Hash31` without sine. Solid hair interiors (`alpha >= 0.62`) remain 100% solid and grain-free.
+* **Dedicated `_realistic.fx` Hair Variants (v1.20.11):**
+  * Base hair presets (`material_hair*.fx`) retain classic crisp alpha cutout (`HASHED_ALPHA_TEST_ENABLE 0`) for anime and stylized models.
+  * 40 dedicated `*_realistic.fx` shaders across the collection enable Wyman & McGuire (2017) Hashed Alpha (`HASHED_ALPHA_TEST_ENABLE 1`) with TAA history reconstruction for soft anti-aliased hair cards and subpixel strands.
 
 <p align="center">
   <img src="images/hair_aniso.png" alt="Kajiya-Kay Anisotropic Hair Showcase" width="700"/><br/>
@@ -51,12 +55,22 @@ Ray-MMD ReForge combines direct multi-spectral pre-integrated scattering, dual-l
 > [!TIP]
 > **ReForge Material Editor:** You can procedurally author and preview silky hair fiber normals, Marschner specular tangent shifts, and highlight breakup directly using the **Hair Strand Generator** node and the **Silky Hair** preset. See [ReForge Material Editor](ReForge-Material-Editor#tutorial-6-silky-anisotropic-hair-with-procedural-strands--marschner-tangent-shift).
 
+### ClearCoat Analytical Refraction & Beer-Lambert Absorption (`SHADINGMODELID_CLEAR_COAT`)
+* **Snell Refraction Angle Deflection (`RefractBlendClearCoatApprox`):** Propagates angular refraction deflection to the substrate without tracing secondary rays.
+* **Beer-Lambert Optical Transmission:** Evaluates physical optical absorption through the top coat layer (`exp(-0.06 * max(thinDistance - 2.0, 0.0))`), attenuating and tinting underlying specular while preserving energy.
+* **Thin-Film Iridescence:** Airy multi-spectral wave interference equations for pearlescent car paints, soap bubbles, and crystal finishes.
+
+### Two-Sided Wrapped Diffuse Transmission (`SubsurfaceShadingTwoSided`)
+* Implements Steve McAuley (2011) energy-conserving two-sided wrapped transmission for `SHADINGMODELID_SUBSURFACE`.
+* Delivers physical backlit translucency for foliage, leaves, paper, petals, and thin cloth without G-buffer thickness artifacts or dark blotches.
+
 ### Eye Materials, `CONVEX_NORMAL` & Cornea Iris Parallax (`Materials/Eye/`)
 MMD anime models are typically modeled with concave (sunken) eye geometry, causing inverted reflections.
 * Setting `CONVEX_NORMAL 1` in `material_eye_anime.fx` automatically inverts the mesh normal curvature:
   $$\mathbf{N}_{xy} = -\mathbf{N}_{xy}$$
 * Converts flat/concave geometry into a convex refractive corneal dome with realistic spherical skylight reflections.
 * **Cornea Iris Parallax Mapping (`ComputeCorneaIrisParallax`):** Traces view-dependent refraction rays into the eye interior, giving anime and realistic eyes physical iris depth and pupil immersion without modifying mesh geometry.
+* **Analytical Eye Iris Caustic Highlight (`EyeIrisCaustic`):** Evaluates focused illumination on the iris opposite incident light direction per Jorge Jimenez (2014).
 
 > [!TIP]
 > **ReForge Material Editor:** The editor's **Eye Cornea & Iris Parallax** node automatically synthesizes corneal dome normals, radial iris depth maps, limbal ring darkening, and Snell's law refraction previews with one click. See [ReForge Material Editor](ReForge-Material-Editor#tutorial-7-anime-eyes-with-convex-cornea-dome--snells-law-parallax).
@@ -73,11 +87,14 @@ MMD anime models are typically modeled with concave (sunken) eye geometry, causi
 * Enabled via `DIFFUSE_BRDF_TYPE 1` in `ray.conf` (Portsmouth, Kutz & Hill, JCGT 2025).
 * Replaces empirical Disney/Burley retroreflection with an analytical energy-preserving model that prevents loss of diffuse bounce energy on rough surfaces (cloth, matte plastics, stone, skin).
 
-### Spectral Chromatic Dispersion & Newton's Method Refraction (`SHADINGMODELID_GLASS`)
-* Wavelength-separated RGB refraction indexes ($IOR_R, IOR_G, IOR_B$) create realistic rainbow color fringing along glass edges, spectacles, crystal jewelry, and lens elements.
-* **Ultrafast Newton's Method Refraction (`GLASS_REFRACTION 1`):** Traces refracted rays directly against native G-buffer depth using Mayer, Assarsson & Sintorn (JCGT 2026) 3D root-finding. Converges to subpixel accuracy in 3–4 iterations without requiring heavy depth pyramids.
-* Ray-MMD ReForge includes dedicated presets for thick refractive glass (`material_glass.fx`) and anti-reflective optical spectacles (`material_glasses.fx`).
-* **Tinted presets** inherit the MMD material diffuse color into transmission: `material_glass_color.fx`, `material_glasses_color.fx`, and `material_plastic_color.fx`. `GLASS_TINT_EXPONENT` (0.25) compresses the tint towards white with hue preserved, so colored glass stays strongly transparent.
+### Spectral Chromatic Dispersion, Newton Refraction & Transmission Bypass (`SHADINGMODELID_GLASS`)
+* **Elimination of Background Object Duplication:** Re-engineered screen-space refraction offset driven directly by view-space normal tilt (`screenNormal = float2(material.normal.x, -material.normal.y)`). Planar glass viewed straight-on has zero false lateral displacement, completely preventing ghosted and duplicate objects behind windows and showcases.
+* **Physical Thin-Glass Default (`customA = 0.5`):** Calibrated default refraction strength in `material_force_glass.fx` delivering subtle, physically convincing thin-glass refraction without geometric warping.
+* **Balanced Spectral Dispersion:** Wavelength-separated RGB refraction indexes ($ior_R = ior + \text{dispersion}$, $ior_B = ior - \text{dispersion}$) create realistic rainbow color fringing along glass edges, spectacles, crystal jewelry, and lens elements.
+* **Ultrafast Newton's Method Refraction (`GLASS_REFRACTION 1`):** Traces refracted rays directly against native G-buffer depth using Mayer, Assarsson & Sintorn (JCGT 2026) 3D root-finding with bounded deflection (`clamp(deltaUV, -0.015, 0.015)`). Converges to subpixel accuracy in 3–4 iterations without requiring heavy depth pyramids.
+* **Dielectric Glass Resolve Bypass & Transmission (v1.20.15):** Surfaces tagged as `SHADINGMODELID_GLASS` bypass diffuse GI accumulation (`return 0.0f;` in SSPT and SSGI combines), eliminating milky matte fogging and preserving 100% optical clarity. Furthermore, screen-space raymarching traversal cleanly skips glass hits via `continue;` so indirect rays transmit through windows and bottles without false diffuse bounces or artificial occlusion shadows.
+* Ray-MMD ReForge includes dedicated presets for thick refractive glass (`material_glass.fx`), anti-reflective optical spectacles (`material_glasses.fx`), and forced-transparency presets (`material_force_glass.fx`).
+* **Tinted Presets:** Inherit the MMD material diffuse color into transmission (`material_glass_color.fx`, `material_glasses_color.fx`, `material_plastic_color.fx`). `GLASS_TINT_EXPONENT` (0.25) compresses the tint towards white with hue preserved, so colored glass stays strongly transparent.
 
 > [!TIP]
 > **Best Practice for Cockpit / Car Interior Cameras:**
@@ -91,14 +108,6 @@ All passes share a single alpha cutout threshold of 0.5: pixels with alpha ≥ 0
   <img src="images/glass_dispersion.png" alt="Spectral Chromatic Dispersion Showcase" width="700"/><br/>
   <em>Rainbow chromatic aberration along refractive eyeglass lens edges and frames.</em>
 </p>
-
-### Thin-Film Wave Interference (`SHADINGMODELID_CLEAR_COAT` Iridescence)
-* Implements multi-spectral Airy wave interference equations inside ClearCoat materials.
-* Ideal for pearlescent automotive paints, soap bubbles, beetle shells, and crystal coatings:
-  * `customA`: ClearCoat coat smoothness ($0.95 - 0.98$).
-  * `customB.r`: Film optical thickness (nm).
-  * `customB.g`: Film layer index of refraction (IOR).
-  * `customB.b`: Spectral interference blend factor.
 
 ### Geometric Specular AA (Toksvig / Kaplanyan / LEAN-CLEAN)
 * Calculates screen-space geometric normal variance ($\sigma^2 = \|\nabla N\|^2$) using hardware `ddx(N)` and `ddy(N)`.

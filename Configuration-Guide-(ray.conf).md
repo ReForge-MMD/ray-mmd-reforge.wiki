@@ -4,21 +4,44 @@
 
 ---
 
-## 1. Global Illumination (SSGI 3.0)
+## 1. Global Illumination (SSPT / RTGI & SSGI 3.0)
 
 ```hlsl
 // Global Illumination (Screen-Space Raytraced GI)
 // 0 : Disabled
 // 1 : Accent    // Clean, focused local contact bounces & emissive glow
 // 2 : Indirect  // UE5-style Multi-Bounce Global Illumination & ambient room radiance
-#define GI_ENABLE 2
+// 3 : RTGI      // qUINT-style Screen-Space Path Tracing (SSPT) & multi-bounce irradiance (Default)
+#define GI_ENABLE 3
 
-// GI Quality (SSGI 3.0 3D Hemisphere Raymarching Presets)
-// 1 : Low       (Ray Steps: 12; Ray Count: 4)  - Fast preview, prevents geometry skipping
+// GI Quality (Unified ray count and step presets for both SSGI and SSPT)
+// 1 : Low       (Ray Steps: 12; Ray Count: 4)  - Fast preview, minimum performance cost
 // 2 : Medium    (Ray Steps: 12; Ray Count: 8)  - Balanced real-time viewport performance
 // 3 : High      (Ray Steps: 14; Ray Count: 12) - Rich indirect bounce for complex scenes
-// 4 : Cinematic (Ray Steps: 16; Ray Count: 20) - Maximum fidelity for high-resolution renders
+// 4 : Cinematic (Ray Steps: 16; Ray Count: 16) - Maximum fidelity for high-resolution renders
 #define GI_QUALITY 1
+
+// SSPT / RTGI Specific Parameters (Active when GI_ENABLE == 3)
+// Maximum path-tracing ray search distance in world space units
+#define SSPT_SAMPLE_RADIUS 16.0f
+
+// Geometry Z-thickness threshold: eliminates light leaking through thin walls, hair, fingers
+#define SSPT_Z_THICKNESS 1.0f
+
+// Indirect lighting bounce intensity multiplier
+#define SSPT_IL_AMOUNT 2.0f
+
+// Ambient occlusion intensity power curve
+#define SSPT_AO_AMOUNT 1.0f
+
+// Multi-bounce indirect reflection feedback (0: off, 1: on)
+#define SSPT_BOUNCES 1
+
+// Weight of secondary bounce feedback
+#define SSPT_BOUNCE_WEIGHT 0.35f
+
+// Sensitivity of the À-Trous cross-bilateral wavelet edge-preserving denoiser
+#define SSPT_FILTER_SENSITIVITY 1.0f
 
 // Specular GI: reuses the denoised GI radiance as a local indirect specular term (Fresnel-weighted).
 // Fills colored indirect reflections on rough surfaces where mirror SSR misses and the IBL cubemap is too blurry.
@@ -27,10 +50,11 @@
 #define SSGI_SPECULAR_GI 1
 ```
 
-* **`GI_ENABLE 1 (Accent)`:** Ideal for outdoor scenes and stylized projects where only local micro-bounces and emissive neon glow are needed.
-* **`GI_ENABLE 2 (Indirect)`:** Ideal for indoor scenes, rooms, and high-fidelity cinematic rendering with wide diffuse bouncing across the environment.
-* **`GI_QUALITY`:** Configures stratified 3D hemisphere ray counts and step density. Level 1–2 is recommended for interactive viewport playback; Level 3–4 is recommended for final offline video export.
-* **`SSGI_SPECULAR_GI 1`:** Fills colored indirect reflections on rough surfaces where mirror SSR misses and the IBL cubemap is too blurry. Automatically disabled for skin, glass, and emissive materials.
+* **`GI_ENABLE 3 (RTGI - Default)`:** Full Screen-Space Path Tracing inspired by Marty McFly's qUINT RTGI. Employs golden spiral Monte Carlo sampling, progressive quadratic stepping, thickness gating, secondary bounce feedback, escaped ray sky radiance, and dielectric glass bypass.
+* **`GI_ENABLE 2 (Indirect)`:** UE5 Lumen-style 3D hemisphere raymarching with wide diffuse bouncing across the environment.
+* **`GI_ENABLE 1 (Accent)`:** Focused local contact micro-bounces and emissive neon glow with strict angle gating.
+* **`GI_QUALITY`:** Configures unified ray count and step density. Level 1–2 is recommended for interactive viewport playback; Level 3–4 is recommended for final offline video export.
+* **`SSGI_SPECULAR_GI 1`:** Fills colored indirect reflections on rough surfaces where mirror SSR misses and the IBL cubemap is too blurry. Includes subtle specular sheen on skin (`0.25f`), while automatically disabled for glass and emissive materials.
 
 ---
 
@@ -98,7 +122,7 @@
 
 ---
 
-## 4. Diffuse BRDF Model & Subsurface Scattering
+## 4. Diffuse BRDF Model, Specular Softening & Subsurface Scattering
 
 ```hlsl
 // Diffuse BRDF Model
@@ -106,14 +130,49 @@
 // 1 : EON (Energy-preserving Oren-Nayar, Portsmouth et al. JCGT 2025)
 #define DIFFUSE_BRDF_TYPE 1
 
+// Specular highlight softening / geometric anti-aliasing (SphereMaxNoH, de Carpentier 2017)
+// 0    : Disabled (exact analytic half-vector)
+// 0.05 : Subtle AA of highlight edges (recommended for screenshots)
+#define SPEC_LIGHT_SIN_ALPHA 0
+
+// Fresnel kernel for GGX speculars
+// 0 : Schlick (classic, default)
+// 1 : Adobe F82 (Kutz et al. 2021 - preserves hue variation of colored speculars)
+#define BRDF_FRESNEL_TYPE 1
+
+// Cloth sheen visibility model (Cloth / microfiber materials)
+// 0 : Neubelt / Pettineo approximation (cheap, default)
+// 1 : Full Estevez & Kulla 2017 exponential fit
+#define BRDF_CLOTH_VIS_CHARLIE 1
+
 // Screen Space Subsurface Scattering
 // 0 : None
 // 1 : Enable
 #define SSSS_QUALITY 1
+
+// Texture-space SSS diffusion for opaque skin (SSSS_QUALITY required).
+// Convolves direct irradiance in model UV space, eliminating distance scaling & silhouette bleeding
+// 0 : Screen-space separable SSSS (baseline)
+// 1 : Texture-space diffusion (opaque skin)
+#define SSSS_TEXSPACE 1
+
+// Authorable Skin / SSS Knobs
+#define SKIN_BACKLIT_STRENGTH 0      // Henyey-Greenstein backlit glow (0: off, ~1: subtle, ~3: rim)
+#define SKIN_BACKLIT_G        0.76   // Forward scattering anisotropy
+#define SKIN_BACKLIT_IOR      1.4    // Skin index of refraction
+#define SKIN_SPEC_LOBE0_SCALE 1.15   // Broad dermal lobe scale
+#define SKIN_SPEC_LOBE0_ADD   0.05   // Broad dermal lobe roughness add
+#define SKIN_SPEC_LOBE1_SCALE 0.35   // Tight epidermal lobe scale
+#define SKIN_SPEC_LOBE1_ADD   0.02   // Tight epidermal lobe roughness add
+#define SKIN_SPEC_LOBE0_MIX   0.70   // Dermal/epidermal mix (70/30)
+#define SKIN_SPEC_LOBE1_MIX   0.30
+#define SKIN_SSS_MFP_SCALE    1.0    // Global SSS mean-free-path multiplier
 ```
 
 * **`DIFFUSE_BRDF_TYPE 1 (EON)`:** Portsmouth, Kutz & Hill (JCGT 2025) energy-preserving diffuse BRDF preserving bounce energy across high roughness angles.
-* **`SSSS_QUALITY 1`:** Multi-spectral separable subsurface scattering with Henyey-Greenstein forward transmission and dermal chromatic dispersion.
+* **`BRDF_FRESNEL_TYPE 1 (Adobe F82)`:** Preserves colored specular highlights across mid-angles without washing out.
+* **`SSSS_TEXSPACE 1`:** Texture-space UV irradiance diffusion for opaque skin, eliminating screen-space distance variance and silhouette halo bleeding into hair/background.
+* **Unified UE Skin Pipeline:** Runs the UE artist cheat toolchain (WrappedDiffuse, BackScatter, InScatter, Beer-Lambert HSV transmission, backlit glow). Pre-integrated LUT and Penner paths are completely removed.
 
 ---
 
@@ -210,14 +269,32 @@
 #define POST_MOTION_BLUR_ENABLE 0
 
 // Anti-Aliasing Mode
-// 0 : None
-// 1 : FXAA
-// 2 : SMAAx1-medium
-// 3 : SMAAx1-high  (Default)
-// 4 : SMAAx2-medium
-// 5 : SMAAx2-high
-// 6 : TAA (Temporal Anti-Aliasing)
-// 7 : G-DLAA (Hybrid Geometric & Directional AA)
-#define AA_QUALITY 3
+// 0 : None (Disabled)
+// 1 : FXAA HQ (Nvidia FXAA 3.11 12-sample with 0.75 subpixel filter, fastest, great for thin lines)
+// 2 : SMAA Medium (Color Edge Detection, 16 search steps, dual-axis blend)
+// 3 : SMAA High (Color Edge Detection, 24 search steps, dual-axis blend, 0.35 subpixel filter)
+// 4 : SMAA Ultra (True Jimenez 1x Ultra, 32 search steps, dual-axis blend, 0.50 subpixel reconstruction)
+// 5 : SMAA Ultra+ (Depth-predicated G-Buffer silhouettes + 32 search steps + dual-axis + 0.65 subpixel reconstruction) (Default)
+// 6 : TAA (Temporal AA with Catmull-Rom history filter, best for static/smooth animations)
+// 7 : G-DLAA (Hybrid Geometric & Directional AA, preserves fine texture details)
+#define AA_QUALITY 5
+
+// Contrast Adaptive Sharpening (AMD FidelityFX CAS)
+// 0 : Disabled
+// 1 : Enabled
+#define POST_SHARPEN_ENABLE 1
+#define POST_SHARPEN_INTENSITY 0.5 // 0.0 = minimal, 0.5 = balanced default, 1.0 = maximum sharp
+
+// Cinematic Film Grain (Applied after sharpening to hide 8-bit banding)
+// 0 : Disabled
+// 1 : Enabled
+#define FILM_GRAIN_ENABLE 0
+#define FILM_GRAIN_INTENSITY 0.05
 ```
+
+* **`AA_QUALITY 5 (SMAA Ultra+ - Default)`:** High-performance 1x Ultra SMAA pipeline with G-Buffer depth predication (`Gbuffer8Map`), dual-axis bilinear sample weights, and 0.65 subpixel micro-feature reconstruction. Accurately resolves fine hair tips, eyelashes, and sharp geometric edges without temporal lag or texture blurring.
+* **`AA_QUALITY 6 (TAA)`:** 5-tap Catmull-Rom bicubic history reconstruction, Karis HDR luma weighting, and depth history rejection. Required for silky-smooth Hashed Alpha hair stipple resolution.
+* **`AA_QUALITY 7 (G-DLAA)`:** Hybrid geometric & directional anti-aliasing preserving crisp texture details.
+* **`POST_SHARPEN_ENABLE 1`:** AMD FidelityFX Contrast Adaptive Sharpening (CAS) keeping edges crisp.
+
 

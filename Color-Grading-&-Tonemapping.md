@@ -55,3 +55,41 @@ Configured via `HDR_TONEMAP_OPERATOR` in `ray.conf`:
 | **`SSAO+` / `SSAO-`** | Ambient occlusion shading density. |
 | **`SSSS+` / `SSSS-`** | Subsurface scattering blur profile scale. |
 | **`FocalLength` / `FocalDistance` / `Fstop`** | Optical camera Depth of Field (DoF) bokeh controls. |
+
+---
+
+## 5. Studio Color Grading Engine & `ColorGradingController.pmx`
+
+Ray-MMD ReForge includes a **studio-grade linear HDR color grading engine** (`Shader/ColorGrading.fxsub`) integrated directly into the pre-tonemap HDR composite pass. Controlled via the dedicated 60-morph **`ColorGradingController.pmx`**, it brings full professional grading suites to MMD without performance overhead.
+
+### 1. Pre-Tonemap Linear HDR 3-Way Split Toning
+Provides independent control over **Shadows (Lift)**, **Midtones (Gamma)**, and **Highlights (Gain)**:
+* **Per-Zone Controls:** Individual Tint (`R/G/B`), Contrast, and Saturation (`0.0x` desaturation to `4.0x` boost).
+* **Black & White Levels:** `ShadowLift+/-` lifts or crushes the deepest black floors; `HighlightGain+/-` expands or compresses bright highlight energy.
+
+### 2. Perceptual Naka-Rushton Luma Partitioning
+Instead of arbitrary linear thresholds, tonal zones are smoothly partitioned using Michaelis-Menten / Naka-Rushton perceptual compression:
+$$pLuma = \frac{luma}{luma + 0.18}$$
+This maps standard 18% middle gray precisely to $0.50$. Calibrated thresholds (`mColorGradingShadowMax = 0.45`, `mColorGradingHighlightMin = 0.40`) ensure that lit skin, hair sheen, specular glints, and skies receive natural highlight grading without harsh clipping or tonemap desaturation.
+
+### 3. 2D White Balance & Smart Vibrance
+* **2D White Balance:** Planckian blackbody `Temperature+/-` (warm amber vs cool blue) coupled with orthogonal Green/Magenta `Tint+/-`, normalized by luminance to prevent unwanted exposure drift.
+* **Smart Vibrance (`Vibrance+/-`):** Non-linear curve boosting muted, pastel tones while protecting already saturated colors and anime skin.
+* **3D Rodrigues Hue Rotation (`Hue+/-`):** Branchless axis-angle rotation enabling full 360° global hue angle shifts in ~4 ALU instructions.
+
+### 4. Cinematic Creative Film Presets
+One-touch film stock presets with uniform dynamic branching (zero GPU cost when inactive):
+* **`TealOrange+`:** Hollywood blockbuster look with cool cyan-teal shadows and warm golden amber highlights.
+* **`BleachBypass+`:** Silver-retention film processing look with high contrast and desaturated metallic grit.
+* **`CrossProcess+`:** Stylized C-41 chemical slide cross-processing response.
+* **`Monochrome+`:** Photometric spectral black & white conversion (Rec.709 luminance weights).
+
+### 5. `ColorGradingController.pmx` Morph Layout
+
+| Panel Tab | Morph Sliders | Description |
+| :--- | :--- | :--- |
+| **Eyebrows (眉)** | `Contrast+/-`, `Saturation+/-`, `Gamma+/-`, `Exposure+/-`, `Vibrance+/-`, `Hue+/-` | Master global grading, smart vibrance, and hue rotation. |
+| **Eyes (目)** | `Temperature+/-`, `Tint+/-`, `ShadowR/G/B+/-`, `ShadowContrast+/-`, `ShadowSaturation+/-`, `ShadowLift+/-` | 2D White balance and Shadows (Lift) split-toning. |
+| **Mouth (口)** | `HighlightR/G/B+/-`, `HighlightContrast+/-`, `HighlightSaturation+/-`, `HighlightGain+/-`, `MidtoneR/G/B+/-`, `MidtoneContrast+/-`, `MidtoneSaturation+/-` | Highlights (Gain) and Midtones (Gamma) split-toning. |
+| **Other (他)** | `BalanceR/G/B+/-`, `TealOrange+`, `BleachBypass+`, `CrossProcess+`, `Monochrome+` | Color balance offsets and one-touch creative film presets. |
+

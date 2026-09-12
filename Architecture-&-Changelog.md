@@ -47,6 +47,139 @@ graph TD
 
 ## 3. Version History
 
+### v1.20.15 (Hotfix)
+* **Glass Material Resolve Bypass (`Shader/SSPT/SSPT_Resolve.fxsub`, `Shader/SSGI/SSGI_Resolve.fxsub`):**
+  - Enforced an immediate `return 0.0f;` early exit in `SSPTFinalCombinePS` and `SSGIFinalCombinePS` when encountering `mat.lightModel == SHADINGMODELID_GLASS`. Because dielectric glass does not exhibit diffuse interreflection, bypassing diffuse GI accumulation eliminates milky matte fogging and preserves 100% optical transparency, specular highlights, and background IOR refraction.
+* **Raymarch Transmission & False Bounce Fix (`Shader/SSPT/SSPT_Trace.fxsub`, `Shader/SSGI/SSGI_Trace.fxsub`):**
+  - **Receiver Early Exit on Glass:** Added an early check on the starting pixel's shading model (`receiverModel == SHADINGMODELID_GLASS`) to instantly return `0.0f`, avoiding unnecessary raymarching computations for surfaces that do not gather diffuse GI.
+  - **Glass Raymarch Hit Skipping (`continue`):** During screen-space raymarching in both SSPT and SSGI, surfaces tagged as `SHADINGMODELID_GLASS` are cleanly skipped via `continue;` before intersection gating. Rays seamlessly transmit through glass surfaces (windows, spectacles, display cases, bottles) without triggering false diffuse bounce reflections or casting artificial occlusion shadows onto surrounding geometry.
+
+### v1.20.14
+* **Skin Lighting & Shadow Calibration under SSPT/SSGI (`Shader/gbuffer.fxsub`, `Shader/ShadingMaterials.fxsub`):**
+  - **Softened Ambient Occlusion (`SKIN_AO_STRENGTH 0.50`):** Rebalanced skin AO attenuation from `0.75` down to `0.50`. Restores natural subsurface scattering (SSSS) shadow falloff and prevents deep contact occlusion from crushing contact shadows and facial contours into blackness.
+  - **Expanded Dermal Reflectance Range (`SKIN_GI_REFLECTANCE_LIGHT 0.68f`):** Broadened light skin dermal reflectance from `0.42f` to `0.68f` (and dark skin from `0.15f` to `0.22f`). Prevents authored MMD skin textures from being excessively dampened in the G-buffer and deferred albedo stage while preserving physical melanin/hemoglobin absorption limits.
+  - **Enhanced Photometric GI Recovery (`SKIN_GI_COMPENSATION 0.25f`):** Raised skin reception brightness compensation from `0.10f` to `0.25f`, ensuring skin effectively absorbs and reflects bounced ambient radiance.
+* **Screen-Space Path Tracing & SSGI Resolve Enhancements (`Shader/SSPT/`, `Shader/SSGI/`):**
+  - **Physical Albedo-Driven Skin Multi-Bounce:** Replaced the restrictive hardcoded `0.95f` damper with a dynamic albedo-driven multi-bounce interreflection curve (`1.0 + (mat.albedo * 2.2) / max(1.0 - mat.albedo * 0.5, 0.1)`). Eliminates the ~8x indirect radiance discrepancy between skin and surrounding fabrics/scenery in shaded environments.
+  - **Linearized Cavity Occlusion:** Eliminated aggressive quadratic crevice absorption (`AO^2`) for skin in `SSPT_Resolve.fxsub` and `SSGI_Resolve.fxsub`, applying softened linear AO consistent with the physics of internal tissue light diffusion.
+  - **Viewport-Boundary Escaped Ray Radiance (`Shader/SSPT/SSPT_Trace.fxsub`):** Removed `insideScreen` gating on escaped rays (`intersected < 0.25f`). Rays exiting screen boundaries without intersecting geometry now smoothly sample boundary environment sky radiance rather than returning pure black, eliminating dark halos in close-ups and camera-adjacent angles.
+  - **Rough Specular GI on Skin:** Enabled subtle Fresnel-weighted indirect specular GI (`specGi * 0.25f`) on skin models, preserving volumetric depth and glancing sheen in shadowed silhouettes.
+
+### v1.20.13
+* **Screen-Space Path Tracing (SSPT / RTGI) Pipeline (`Shader/SSPT/`, `ray.conf`):**
+  - **Ground-Up qUINT RTGI Implementation:** Implemented a full Screen-Space Path Tracing global illumination engine inspired by Marty McFly's qUINT RTGI, delivering true ray-traced room radiance, rich contact bounces, and physical color bleeding directly on DirectX 9 Shader Model 3.0.
+  - **Monte Carlo Cosine-Weighted Hemisphere Sampling (`Shader/SSPT/SSPT_Trace.fxsub`):** Low-discrepancy hemisphere path tracing with golden angle rotation (`SSPT_GOLDEN_ANGLE = 2.39996323`) and 1D Bayer dither stratification. Employs Marty McFly's projected-axis orthonormal tangent frame formulation (`BuildTangentMatrix`) for seamless, artifact-free hemisphere orientation across steep surface curvature.
+  - **Progressive Quadratic Ray Stepping & Depth Thickness Test:** Progressive step expansion (`lambda = s * sqrt(s)`) combining dense near-field precision for sharp contact shadows with broad reach for room-scale indirect bounces. Evaluates analytical depth thickness delta (`delta = (pSample - pRay) * invThickness`) to eliminate false light leaking through thin walls, fingers, and hair.
+  - **Color Bleeding & Secondary Bounce Feedback (`SSPT_BOUNCES`):** Propagates radiant color transfer from lit surfaces and emissive materials onto surrounding geometry. Includes multi-bounce feedback loop simulating secondary bounces alongside smooth environment sky IBL fallback for escaped rays.
+  - **Edge-Preserving Cross-Bilateral Wavelet Denoiser (`Shader/SSPT/SSPT_Filter.fxsub`):** Ported Ray-MMD's rock-solid separable cross-bilateral filter with Karis luminance outlier suppression and dyadic step progression (stride 1 -> stride 2). Reconstructs smooth, noiseless low-frequency indirect radiance while preserving micro-geometric silhouettes, normal creases, and surface contours.
+  - **Physically Based Deferred Integration (`Shader/SSPT/SSPT_Resolve.fxsub`):** Fully integrates with Ray-MMD's G-buffer deferred pipeline, including Jimenez multi-bounce diffuse albedo interreflection, dermal absorption for skin (SSSS), glass Fresnel attenuation, cloth sheen, clearcoat base absorption, and rough specular GI (`SSGI_SPECULAR_GI`).
+* **Unified Configuration & Presets (`ray.conf`, `Shader/SSPT/SSPT_Common.fxsub`):**
+  - **New Default `GI_ENABLE 3 (RTGI)`:** Activated SSPT / RTGI as the default out-of-the-box GI mode. Existing modes (`1 : Accent` and `2 : Indirect`) remain fully supported via modular routing in `PostProcessSSGI.fxsub`.
+  - **Unified Quality Presets (`GI_QUALITY`):** Streamlined quality tiers into a single cohesive preset table shared across both SSGI and SSPT:
+    - `1 : Low` (12 Steps, 4 Rays) - Fast preview, minimum performance cost
+    - `2 : Medium` (12 Steps, 8 Rays) - Balanced real-time viewport performance
+    - `3 : High` (14 Steps, 12 Rays) - Rich indirect bounce for complex scenes
+    - `4 : Cinematic` (16 Steps, 16 Rays) - Maximum fidelity for high-resolution renders
+  - **Dedicated Configuration Defines in `ray.conf`:** `SSPT_SAMPLE_RADIUS`, `SSPT_Z_THICKNESS`, `SSPT_IL_AMOUNT`, `SSPT_AO_AMOUNT`, `SSPT_BOUNCES`, `SSPT_BOUNCE_WEIGHT`, and `SSPT_FILTER_SENSITIVITY`, with full dynamic control via `ray_controller.pmx` (`SSGI+` / `SSGI-`).
+
+### v1.20.12
+* **Physically Based Shading (BRDF) Innovations (`Shader/BRDF.fxsub`, `README.md`):**
+  - **ClearCoat Analytical Refraction & Beer-Lambert Absorption:** Implemented Snell refraction angle deflection (`RefractBlendClearCoatApprox`) and thin-layer Beer-Lambert optical transmission through clearcoat (`exp(-0.06 * max(thinDistance - 2.0, 0.0))`). Propagates angular deflection to the substrate without tracing secondary rays, attenuating and tinting underlying specular while preserving energy.
+  - **Two-Sided Wrapped Diffuse Transmission for Thin Geometry (`SubsurfaceShadingTwoSided`):** Implemented Steve McAuley (2011) energy-conserving two-sided wrapped transmission for `SHADINGMODELID_SUBSURFACE`. Provides physical backlit translucency for foliage, leaves, paper, cloth, and petals without needing screen-space probes or suffering G-buffer thickness artifacts.
+  - **Dual-Lobe Skin Specular Optimization:** Streamlined `DualLobeSkinSpecular` (Jimenez et al. 2015) by evaluating Smith joint visibility and Fresnel once for the blended microfacet distribution instead of duplicating evaluations, reducing SM 3.0 instruction count while maintaining dual-profile realism.
+  - **Analytical Eye Iris Caustic Highlight (`EyeIrisCaustic`):** Added Jimenez (2014) focused iris caustic highlight model for realistic eye rendering, evaluating focused illumination on the iris opposite incident light direction.
+* **Half-Vector Math, Roughness & IBL Anisotropy Optimization (`Shader/BRDF.fxsub`, `Shader/skylighting.fxsub`):**
+  - **Scalar Half-Vector Evaluation (Karis 2013):** Eliminated expensive 3D vector normalization in specular half-vector evaluation, leveraging scalar identities where applicable to optimize ALU throughput.
+  - **Energy-Preserving Fully-Rough Microfacet Albedo Transfer:** Unified `EnergyPreservingFullyRough` into a scalar factor function, ensuring microfacet energy conservation at extreme roughness levels without albedo loss.
+  - **Lazarov 2013 Environment BRDF Polynomial Approximation:** Fast, high-accuracy analytical approximation for image-based lighting specular response.
+  - **Stable Anisotropic IBL Dominant Direction (`ComputeAnisotropyDominantDir`):** Enhanced tangent frame calculations with pole singularity safety and roughness stretching, preventing tangent discontinuities under steep viewing angles.
+* **Thin & Curved Glass Refraction Stabilization (`Shader/ShadingMaterials.fxsub`, `Materials/Transparent/material_force_glass.fx`):**
+  - **Elimination of Background Object Duplication:** Re-engineered screen-space refraction offset driven directly by view-space normal tilt (`screenNormal = float2(material.normal.x, -material.normal.y)`). Planar glass viewed straight-on now has zero false lateral displacement, completely preventing ghosted and duplicate objects behind windows and showcases.
+  - **Physical Thin-Glass Default (`customA = 0.5`):** Calibrated default refraction strength in `material_force_glass.fx` from `8.0` down to `0.5`, delivering subtle, physically convincing thin-glass refraction without geometric warping.
+  - **Smooth Chromatic Dispersion:** Added balanced spectral separation (`iorR = ior + dispersion`, `iorB = ior - dispersion`), adding natural optical dispersion along screen refraction gradients.
+  - **Newton's Method Tracing Gating & Deflection Clamping:** Gated high-order Newton's method screen-space refraction (`GLASS_REFRACTION`) strictly to thick or curved geometries (`customDataA > 1.2`), with screen deflection bounded (`clamp(deltaUV, -0.015, 0.015)`) to eliminate disjointed image jumps.
+* **Hair Shimmering & Sub-Pixel Specular Aliasing Fix (`Shader/BRDF.fxsub`, `README.md`):**
+  - **Restored Standard Diffuse BRDF on Hair Geometry:** Reverted experimental Kajiya-Kay diffuse override from `SurfaceEnergy`. Solves distracting hair shimmering, sub-pixel specular aliasing, and crawling noise under camera movement.
+  - **Burley 2012 Aspect Ratio Parameterization:** Restored Burley's energy-preserving aspect ratio parameterization for anisotropic GGX specular (`SpecularBRDF_GGXAniso`), producing smooth, continuous anisotropic highlights on hair strands and brushed surfaces without flickering.
+
+### v1.20.11
+* **SSGI Performance & Precision Tuning (`Shader/SSGI/`, `README.md`):**
+  - **Loop Optimization in Spatial Filter (`SSGI_Filter.fxsub`):** Replaced `[unroll]` with `[loop]` inside `SSGIBlurPS` across bilateral blur passes. Mitigates aggressive DirectX 9 SM 3.0 code bloat, reduces shader binary size, and prevents register spilling for more efficient GPU thread scheduling.
+  - **Early Depth-Thickness Gating (`SSGI_Trace.fxsub`):** Reordered ray traversal logic in `SSGIPassPS` so that adaptive depth thickness gating (`ComputeThicknessWeight`) is evaluated before fetching the G-buffer emitter normal (`GetSSGINormal`) and calculating backface dot products. Skips unnecessary texture lookups and trigonometry for geometry outside the valid thickness threshold.
+  - **Balanced `GI_QUALITY 4` Cinematic Preset (`SSGI_Common.fxsub`):** Calibrated the highest SSGI quality tier from `20 rays x 16 steps` (radius 18) to `16 rays x 14 steps` (radius 16), delivering substantial frame-rate improvements with imperceptible difference in diffuse bounce coverage and stability.
+  - **Attribution & Dead Code Cleanup (`SSGI_Common.fxsub`, `README.md`):** Removed unused `Halton3` base-3 radical inverse routine and updated the SSGI technical attribution table in `README.md`.
+* **Dedicated `_realistic` Hashed Alpha Hair Variants (`Materials/Hair/`, `Materials/Toon/Hair/`):**
+  - **Separated Realistic vs Stylized Workflows:** Base hair material presets across standard and toon libraries (`material_hair*.fx`) now retain classic alpha cutout (`HASHED_ALPHA_TEST_ENABLE 0`). Stylized and anime-style models keep their sharp, crisp hair card silhouettes without subpixel stippling.
+  - **40 New `*_realistic.fx` Presets:** Introduced dedicated `*_realistic.fx` shaders across the entire hair collection (14 base presets + 26 procedural metallic/silky/bonus presets) with Wyman & McGuire (2017) band-limited Hashed Alpha testing enabled (`HASHED_ALPHA_TEST_ENABLE 1`, `HASHED_ALPHA_SCALE 1.0f`).
+  - **Targeted Soft AA Strands with TAA:** High-fidelity, dense strand-based or semi-realistic hair models can seamlessly opt into soft anti-aliased hair cards and subpixel reconstruction without affecting anime models in the same scene.
+
+### v1.20.10
+* **Anti-Aliasing Overhaul: SMAA Ultra+ & FXAA HQ (`Shader/SMAA.fxsub`, `ray.conf`, `ray_advanced.conf`):**
+  - **Native 1x Ultra SMAA Pipeline:** Replaced the legacy broken pseudo-2x routing with a dedicated, high-performance 1x Ultra SMAA pipeline.
+  - **Linear Depth Predication (`Gbuffer8Map`):** Upgraded `SMAAColorEdgeDetectionPS` with G-Buffer linear depth predication (`SMAA_DEPTH_THRESHOLD 0.05f`, `SMAA_DEPTH_SCALE 3.0f`). Accurately detects delicate silhouettes (fine hair tips, eyelashes, accessories, geometric boundaries) that pure color contrast fails to resolve.
+  - **Dual-Axis Bilinear Blending:** Re-architected `SMAANeighborhoodBlendingPS` with dual-axis bilinear sample weights (`weight.xy` and `weight.zw`). Completely eliminates diagonal jagged staircasing and crawling on thin hair strands and geometric edges.
+  - **Subpixel Micro-Feature Reconstruction:** Added dedicated subpixel reconstruction (`SMAA_SUBPIXEL_RECONSTRUCTION 1`, weight `0.65f`) to reconstruct subpixel details and 1-pixel features without blurring or softening textures.
+  - **FXAA Preset 12 HQ:** Activated 12-sample FXAA quality preset with subpixel quality tuned to `0.75` for superior edge coverage in FXAA mode.
+* **Band-Limited Hashed Alpha Hair Cutout (`Materials/material_common_2.0.fxsub`, `Materials/Toon/material_common_2.0.fxsub`):**
+  - **Zero-Grain Solid Interior:** Solved the noisy "sand/stipple" degradation on hair. Stochastic alpha testing is strictly band-limited to a narrow subpixel boundary fringe (`[ALPHA_THRESHOLD - 0.12f, ALPHA_THRESHOLD + 0.12f]`). Solid hair strand interiors (`alpha >= 0.62f`) remain 100% solid and opaque with zero noise, holes, or missing texels.
+  - **Dave Hoskins Hash without Sine:** Replaced legacy trigonometric noise (`sin(dot(...)) * 43758.5453f`) with Dave Hoskins' polynomial `Hash31` and power-of-two quantized scale (`exp2(-floor(log2(maxDeriv)))` per Wyman & McGuire, I3D 2017). Eliminates float precision loss, coordinate-dependent clumping, and swimming noise under camera movement on DirectX 9 SM 3.0.
+  - **Pass Synchronization & Halo/Veil Elimination:** Synchronized `Material2PS` clipping with `HashedAlphaClip` and forced `material.alpha = 0` for opaque hair pixels. Completely eliminates the dirty semi-transparent hair-card veil/film over skin while ensuring hair geometry correctly writes to `Gbuffer8RT`, preventing skin subsurface scattering (SSSS) dermal blood bleed onto hair silhouettes.
+  - **Full Hair Library Coverage:** Enabled `HASHED_ALPHA_TEST_ENABLE 1` across all 14 base hair materials and all 26 procedural hair presets (`Procedural Metallic`, `Procedural Silky`, and `Procedural Bonus`).
+
+### v1.20.9
+* **Studio Color Grading Engine & Dedicated Controller (`ColorGradingController.pmx`, `Shader/ColorGrading.fxsub`, `Shader/PostProcessHDR.fxsub`):**
+  - **Pre-Tonemap Linear HDR 3-Way Split Toning:** Independent control over Shadows (Lift), Midtones (Gamma), and Highlights (Gain) with per-zone Tint (`R/G/B`), Contrast, and Saturation (`0.0x` desaturation to `4.0x` boost). Includes `ShadowLift+/-` for black-level lift/crush and `HighlightGain+/-` for highlight intensity.
+  - **Perceptual Naka-Rushton Luma Partitioning:** Tonal zones partition based on compressed perceptual brightness ($pLuma = \frac{luma}{luma + 0.18}$), smoothly mapping middle gray (`0.18`) to `0.50`. Calibrated thresholds (`mColorGradingShadowMax = 0.45f`, `mColorGradingHighlightMin = 0.40f` in `ray_advanced.conf`) ensure lit skin, hair sheen, specular reflections, and sky all receive natural highlight grading without clipping or tone-map desaturation.
+  - **2D White Balance (Temperature & Tint):** Planckian blackbody `Temperature+/-` coupled with orthogonal Green/Magenta `Tint+/-`, normalized by luminance to prevent unwanted scene exposure shifts.
+  - **Smart Saturation & Color Wheel (`Vibrance` & `Hue`):** Non-linear `Vibrance+/-` boosts muted/unsaturated tones while protecting already saturated colors and anime skin tones. Branchless 3D Rodrigues rotation (`Hue+/-`) enables full 360° global hue angle shifts in ~4 ALU instructions.
+  - **Cinematic Creative Film Presets:** Built-in one-touch looks with uniform dynamic branching (zero GPU cost when inactive): `TealOrange+`, `BleachBypass+`, `CrossProcess+`, and `Monochrome+`.
+  - **60-Morph Studio PMX Widget (`ColorGradingController.pmx`):** Cleanly organized across Eyebrows (Master/Vibrance/Hue), Eyes (White Balance & Shadows/Lift), Mouth (Highlights/Gain & Midtones/Gamma), and Other (Color Balance & Film Presets). Features non-destructive `max(...)` binding with `ray_controller.pmx`.
+
+### v1.20.8
+* **Unified Skin SSS Pipeline (Breaking Removal):**
+  - **Single SSS Toolchain (`Shader/BRDF.fxsub`):** `SubsurfaceShading` now always runs the UE `SubsurfaceBxDF` cheat path — WrappedDiffuse (`w=1/3, n=1.5`) + AO-scaled BackScatter + view-dependent InScatter + HSV-luminance-preserving Beer-Lambert transmission — plus `SubsurfaceShadingBacklitGlow`. Removed the `SKIN_SSS_STYLE` switch along with `SubsurfaceShadingPreIntegratedSkin`, `SubsurfaceShadingPennerSkin`, and the deferred-path skin branch (all skin now shares the standard diffuse branch).
+  - **Removed UE mobile skin trick (`SKIN_SHADOW_ROTATE` / `SkinRotatedNoL`):** The shadow-rotated terminator knob is gone from both shader and `ray.conf`.
+  - **Deleted `Shader/PreIntegratedSkin.fxsub` and `Shader/textures/shadowLUT.bmp`:** The LUT-based machinery is no longer referenced anywhere.
+* **Transmittance Authoring:**
+  - Explicit sRGB transmittance constants across all skin materials — face skin `(238, 104, 94)`, body skin `(220, 90, 80)` — converted to linear internally by `GetCustomDataB`.
+
+### v1.20.7
+* **Texture-Space SSS Diffusion (`SSSS_TEXSPACE`):**
+  - **Model UV-Space Irradiance (`Shader/SSSUVSpace.fxsub`):** Each opaque skin material renders its direct sun irradiance into the model's UV atlas once per frame.
+  - **Constant Texture-Space Kernel (`Shader/PostProcessScattering.fxsub`):** Convolves the UV irradiance field with the Christensen-Burley diffusion profile across UV coordinates. Scatter radius remains invariant to camera distance and completely eliminates screen-space silhouette haloing and light bleeding into background geometry/hair.
+  - **Robust Deferred Decode (`Shader/ShadingMaterials.fxsub`):** Replaces the Lambert base with the convolved irradiance at the packed G-buffer UV. Non-matching texels, alpha pieces, and multi-model collisions seamlessly fall back to screen-space SSSS (`albedoErr < 0.25f`).
+  - **Target Lifetime & Filtering (`Shader/textures.fxsub`, `ray.fx`):** `SSSUVLightMap`, `SSSUVLightTemp`, and `SSSUVAlbedoMap` declared `shared` with `CLAMP` addressing, `LINEAR` albedo sampling, and frame-start clearing in `DeferredLighting`.
+* **Pre-Integrated Skin Shading Fixes:**
+  - **Uncorrupted Diffuse Reflectance (`Shader/BRDF.fxsub`):** Removed destructive Beer-Lambert transmittance multiplication that previously destroyed 99.8% of green and 99.99% of blue direct sunlight.
+  - **Polynomial Safety Bounding:** Added `saturate` clamps on curvature, curva, and interpolation weights to eliminate negative polynomial extrapolation spikes.
+  - **Backlight-Only Penner Translucency:** Gated strictly to backlit hemisphere ($N \cdot L < 0$) with quadratic falloff, eliminating red blobs on lit facial features.
+  - **Smooth Geometric Curvature Scaling:** Reduced normal derivative scale from `18.0f` to `2.0f` in `MaterialPS` and `Material2PS`.
+
+### v1.20.6
+* **Full Static-Review Pass Across Shader Codebase:**
+  - **Toon Material Common Re-Sync:** `Materials/Toon/material_common_2.0.fxsub` replaced with PBR copy. Hex-tiling, micro-glitter, hashed alpha testing, detail normal map, and POM self-shadowing now work for all Toon-subtree materials.
+  - **Per-Object Motion Blur Contract Repair:** Fixed producer encoder to `velocity * 0.25 + 0.5` matching consumer `(v - 0.5) * 4.0` decode. Isotropic screen-unit velocity length clamping.
+  - **AA Tail Clean Ping-Pong (`ray.fx`):** Single-consumer pipelines route through `ShadingMapTemp2` to eliminate D3D9 feedback loops; upgraded TAA history target to HDR `A16B16G16R16F`.
+  - **SSR Roughness Filter Alignment:** `SSR_BlurY*` passes use Y texel size for half-texel alignment shift, properly centering filter lattice on non-square viewports.
+  - **Dead Code Cleanup:** Removed orphaned `PostProcessColorGrading.fxsub`, `skybox_fog.fxsub`, `HexTiling.fxsub`, `cloud.tga`, and `noise.png`. Fixed `BOKEH_MODE` fallback default.
+  - **ANSI Encoding Safety:** Normalized comments to pure ASCII across 26 files (zero UTF-8 BOM hazards for MME).
+  - **Controller Bindings Verified:** All 102 `CONTROLOBJECT` bindings verified against real PMX morph names via `pymeshio`.
+
+### v1.20.5
+* **Authorable BRDF / Skin / SSS Knobs (`ray.conf`, `Shader/BRDF.fxsub`):**
+  - `SPEC_LIGHT_SIN_ALPHA`: SphereMaxNoH softening (de Carpentier 2017 / Decima Engine) treating point-ish lights as angular spheres to soften highlight edges.
+  - `BRDF_FRESNEL_TYPE 1`: Adobe F82 Fresnel (Kutz et al. 2021) preserving hue variation of colored speculars at mid angles.
+  - `BRDF_CLOTH_VIS_CHARLIE 1`: Full Estevez & Kulla 2017 exponential fit for grazing-angle cloth sheen falloff.
+  - Authorable Skin Knobs: `SKIN_BACKLIT_STRENGTH` / `_G` / `_IOR` (Henyey-Greenstein backlit forward glow), `SKIN_SPEC_LOBE*` (dual-lobe skin specular profile), and `SKIN_SSS_MFP_SCALE` (global mean-free-path multiplier).
+* **Skin Dark-Blotch Elimination & Scale-Invariance:**
+  - Translucency thickness probe gated to forward lobe only, preventing background occluder blotches.
+  - $C^1$ Monotone Hermite Soft Knee Energy Budgets in `ShadingMaterials` and `skylighting`, eliminating desaturated gray-blue blotches.
+  - Restored ratio form `deltaN/(deltaP + eps)` in material subroutines for true scale-invariant geometric screen-space curvature.
+* **Separable SSSS Wide-Diffusion Tuning Restoration:**
+  - SSSS blur restored to direction-split perspective-correction state with 2D 48px kernel clamp and loose bilateral depth tolerance.
+* **Skylighting Compile Fix (X3528):**
+  - Flattened dynamic branch on alpha-material `ShadingMaterial` call containing `ddx/ddy` to resolve ps_3_0 compile error X3528.
+
 ### v1.20.4
 * **SkyVisibility Neutral Baseline & Bidirectional Controller Scaling:**
   - Re-calibrated default baseline occlusion intensity from 1.0 down to **0.60** (`mSkyVisibilityIntensity`), preventing automatic saturation/clipping under covered geometry.

@@ -73,6 +73,11 @@ Ray-MMD is an image-based lighting (IBL) renderer and requires a skybox for ambi
 Select `ray_controller` in MMD and use the facial sliders:
 * **Exposure (`Exposure+` / `Exposure-`):** Adjust scene overall brightness.
 * **Contrast (`Contrast+`):** Boost filmic contrast (AgX handles high contrast cleanly).
-* **Bloom (`BloomThreshold`, `BloomIntensity`):** Control the soft glow around lights.
+* **Bloom (`BloomThreshold`, `BloomRadius+` / `BloomRadius-`):** Control the soft glow around lights.
 * **SSGI (`SSGI+` / `SSGI-`):** Increase or decrease screen-space indirect diffuse bouncing.
 * **Temperature (`Temperature+` / `Temperature-`):** Warm up or cool down the color temperature.
+
+> [!TIP]
+> **Optional Controllers:**
+> * **`ColorGradingController.pmx`**: Load into scene for full linear HDR 3-way split-toning (Lift/Gamma/Gain), 2D white balance, Vibrance, and cinematic presets (Teal & Orange, Bleach Bypass, etc.).
+> * **`SkyVisibilityController.pmx`**: Load into scene to dynamically balance macro ambient occlusion under roofs, bridges, and covered geometry.

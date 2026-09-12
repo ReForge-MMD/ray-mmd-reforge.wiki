@@ -1,6 +1,6 @@
-# Global Illumination (SSGI 3.0)
+# Global Illumination (SSPT / RTGI & SSGI 3.0)
 
-Ray-MMD ReForge introduces **SSGI 3.0**, a next-generation real-time Screen-Space Global Illumination pipeline. Inspired by Unreal Engine 5's Lumen Screen-Space Ray Tracing (SSRT) and tailored for Direct3D 9 / Shader Model 3.0, SSGI 3.0 completely retires legacy 2D disk gathers in favor of a true **3D Cosine-Weighted Hemisphere Raymarching Engine**.
+Ray-MMD ReForge features a unified next-generation real-time Global Illumination engine providing both **Screen-Space Path Tracing (SSPT / RTGI 3.0)** inspired by Marty McFly's qUINT RTGI and **SSGI 3.0** inspired by Unreal Engine 5's Lumen Screen-Space Ray Tracing (SSRT). Operating natively on Direct3D 9 Shader Model 3.0, it delivers true room-filling indirect radiance, rich contact bounces, and physical color bleeding.
 
 ---
 
@@ -87,13 +87,20 @@ This allows indirect light to flow smoothly across curved limbs and angled walls
 
 Configured via `GI_ENABLE` in `ray.conf`:
 
-### Mode 1: Accent (`GI_ENABLE 1`)
-* **Focus:** Focused local contact bounces, crisp contact shadows, and vibrant emissive lighting.
-* **Characteristics:** Short world radius, strict ray angle validation, and zero background light wash.
-* **Best Used For:** Bright daytime outdoor scenes, high-action dance animations, and stylized anime visuals where high local contrast is preferred.
+### Mode 3: RTGI / Screen-Space Path Tracing (`GI_ENABLE 3` - Default)
+* **Focus:** True screen-space path-traced room radiance, multi-bounce ambient transfer, and physical color bleeding inspired by Marty McFly's qUINT RTGI.
+* **Key Mechanisms:**
+  1. **Monte Carlo Golden Angle Sampling:** Cosine-weighted hemisphere path tracing with golden spiral rotation (`SSPT_GOLDEN_ANGLE = 2.39996323`) and 1D Bayer dither stratification. Employs Marty McFly's projected-axis orthonormal tangent frame (`BuildTangentMatrix`) for seamless hemisphere orientation across steep surface curvature.
+  2. **Progressive Quadratic Ray Stepping:** Ray progression follows $\lambda = s \cdot \sqrt{s}$, balancing dense near-field resolution for sharp contact shadows with broad reach for room-scale diffuse bounce.
+  3. **Analytical Depth Thickness Gating:** Depth thickness delta test ($\delta = (p_{\text{sample}} - p_{\text{ray}}) \cdot \text{invThickness}$) eliminates false light leaking through thin geometry (walls, fingers, hair).
+  4. **Secondary Bounce Feedback & Color Bleeding (`SSPT_BOUNCES 1`):** Propagates radiant color transfer from lit surfaces and emissive meshes onto surrounding geometry with a multi-bounce feedback loop (`SSPT_BOUNCE_WEIGHT 0.35`).
+  5. **Viewport-Boundary Escaped Ray Radiance:** Rays exiting screen boundaries without geometric intersection smoothly sample boundary environment sky radiance, preventing dark halos in close-ups and camera-adjacent angles.
+  6. **Physical Albedo-Driven Skin Multi-Bounce:** Dynamic albedo interreflection curve ($1.0 + \frac{\text{albedo} \cdot 2.2}{\max(1.0 - \text{albedo} \cdot 0.5, 0.1)}$) and linearized cavity AO, preventing skin from appearing unnaturally dark or crushed in shadows.
+  7. **Dielectric Glass Bypass & Transmission:** Surfaces tagged with `SHADINGMODELID_GLASS` immediately return `0.0f` diffuse GI to eliminate milky fogging, while raymarching traversal cleanly skips glass hits via `continue` so rays transmit through windows and bottles without false occlusion shadows.
+  8. **Edge-Preserving Cross-Bilateral Wavelet Denoiser:** Separable À-Trous wavelet filter with Karis luminance outlier suppression and dyadic stride progression ($1.0 \to 2.0$), preserving geometric silhouettes and surface creases.
 
-### Mode 2: Indirect / Multi-Bounce (`GI_ENABLE 2` - Default)
-* **Focus:** Cinematic, room-filling diffuse indirect illumination inspired by Unreal Engine 5.
+### Mode 2: Indirect / Multi-Bounce (`GI_ENABLE 2`)
+* **Focus:** Cinematic, room-filling diffuse indirect illumination inspired by Unreal Engine 5 Lumen SSRT.
 * **Key Mechanisms:**
   1. **150-Meter World Reach:** Rays travel across scenes to gather radiance from distant walls, trees, and skies.
   2. **180-Degree Lambertian Emission:** True physical hemisphere radiance integration.
@@ -101,18 +108,37 @@ Configured via `GI_ENABLE` in `ray.conf`:
   4. **Photometric Soft-Knee Compression:** Boosts deep shadows while softly rolling off high-intensity highlights, preventing skin burnouts:
      $$\text{GI}_{\text{final}} = \frac{\text{GI}}{1.0 + \text{GI} \cdot 0.65}$$
 
+### Mode 1: Accent (`GI_ENABLE 1`)
+* **Focus:** Focused local contact bounces, crisp contact shadows, and vibrant emissive lighting.
+* **Characteristics:** Short world radius, strict ray angle validation, and zero background light wash.
+* **Best Used For:** Bright daytime outdoor scenes, high-action dance animations, and stylized anime visuals where high local contrast is preferred.
+
 ---
 
 ## Calibrated Quality Presets (`GI_QUALITY`)
 
-Configured via `GI_QUALITY` in `ray.conf`:
+Unified quality tiers shared across both SSGI and SSPT in `ray.conf`:
 
 | Quality Level | Ray Count | Step Count | Total Steps / px | Target Hardware | Recommended Usage |
 | :--- | :---: | :---: | :---: | :--- | :--- |
 | **Level 1 (Low)** | 4 rays | 12 steps | 48 steps | Integrated GPUs / Steam Deck | Real-time viewport staging, mobile setups |
-| **Level 2 (Medium)** | 8 rays | 12 steps | 96 steps | GTX 1060 / RTX 2060 / RX 6600 | **Default**. Balanced high-speed production |
+| **Level 2 (Medium)** | 8 rays | 12 steps | 96 steps | GTX 1060 / RTX 2060 / RX 6600 | Balanced high-speed production |
 | **Level 3 (High)** | 12 rays | 14 steps | 168 steps | RTX 3070 / RTX 4070 / RX 7800 | High-density scenes, detailed foliage & interiors |
-| **Level 4 (Cinematic)** | 20 rays | 16 steps | 320 steps | RTX 4080 / RTX 4090 / Studio rigs | Final offline animation export / 4K render |
+| **Level 4 (Cinematic)** | 16 rays | 16 steps | 256 steps | RTX 4080 / RTX 4090 / Studio rigs | Final offline animation export / 4K render |
+
+---
+
+## SSPT / RTGI Parameter Reference (`ray.conf`)
+
+| Parameter | Default | Description |
+| :--- | :---: | :--- |
+| **`SSPT_SAMPLE_RADIUS`** | `16.0f` | Maximum path-tracing ray search distance in world space units. |
+| **`SSPT_Z_THICKNESS`** | `1.0f` | Analytical depth thickness threshold preventing light leaks through thin walls, fingers, and hair. |
+| **`SSPT_IL_AMOUNT`** | `2.0f` | Indirect lighting bounce intensity multiplier. |
+| **`SSPT_AO_AMOUNT`** | `1.0f` | Ambient occlusion darkening power curve. |
+| **`SSPT_BOUNCES`** | `1` | Multi-bounce indirect reflection feedback loop (`0`: off, `1`: on). |
+| **`SSPT_BOUNCE_WEIGHT`**| `0.35f` | Radiance contribution weight of secondary bounces. |
+| **`SSPT_FILTER_SENSITIVITY`** | `1.0f` | Sensitivity threshold of the cross-bilateral wavelet edge-preserving denoiser. |
 
 ---
 
