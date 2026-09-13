@@ -34,6 +34,12 @@
 // Ambient occlusion intensity power curve
 #define SSPT_AO_AMOUNT 1.0f
 
+// Direct solar shadow retention factor: prevents SSPT from overriding shadows from ShadowMap.fxsub
+// 0.0 : Deep shadows fully protected (no GI penetration into direct sun shadow)
+// 0.4 : Balanced cinematic (distinct shadows with rich path-traced color bounce)
+// 1.0 : Unconstrained (full GI in shadows)
+#define SSPT_SHADOW_RETENTION 0.40f
+
 // Multi-bounce indirect reflection feedback (0: off, 1: on)
 #define SSPT_BOUNCES 1
 
@@ -54,6 +60,7 @@
 * **`GI_ENABLE 2 (Indirect)`:** UE5 Lumen-style 3D hemisphere raymarching with wide diffuse bouncing across the environment.
 * **`GI_ENABLE 1 (Accent)`:** Focused local contact micro-bounces and emissive neon glow with strict angle gating.
 * **`GI_QUALITY`:** Configures unified ray count and step density. Level 1–2 is recommended for interactive viewport playback; Level 3–4 is recommended for final offline video export.
+* **`SSPT_SHADOW_RETENTION 0.40f`:** Direct solar shadow retention factor. Gates indirect diffuse and specular GI against `ShadowMapSamp` with a quadratic penumbra response curve, keeping cast shadows deep and distinct without losing rich color bleeding.
 * **`SSGI_SPECULAR_GI 1`:** Fills colored indirect reflections on rough surfaces where mirror SSR misses and the IBL cubemap is too blurry. Includes subtle specular sheen on skin (`0.25f`), while automatically disabled for glass and emissive materials.
 
 ---

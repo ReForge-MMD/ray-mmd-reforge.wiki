@@ -47,6 +47,17 @@ graph TD
 
 ## 3. Version History
 
+### v1.20.16
+* **Deferred Ambient Occlusion Post-GI Composite (`Shader/PostProcessAOComposite.fxsub`, `ray.fx`, `Shader/ShadingMaterials.fxsub`):**
+  - **Uniform Composite Darkening:** Deferred SSDO computation and introduced `AOCompositePS` running immediately after `SSGIFinalCombine`. Ambient occlusion (SSAO/SSDO/GTAO) now uniformly darkens the fully composited radiance buffer (`ShadingMap` = direct + IBL + GI), preventing intense indirect GI bounces from washing out contact shadows, ambient occlusion, and geometric crevices.
+  - **Decoupled Diffuse AO:** Diffuse AO is decoupled from `ShadingMaterials.fxsub` and `SSGI_Resolve.fxsub` / `SSPT_Resolve.fxsub` when GI is active, retaining an inline fallback when `GI_ENABLE` is 0. Specular occlusion (bent-normal GTSO) continues to run during `ShadingImageBasedLighting` before SSR overlays.
+  - **Material Passthrough:** Glass and emissive surfaces cleanly bypass `AOCompositePS`, preserving optical clarity and luminescent emission.
+* **Direct Solar Shadow Retention & Penumbra Gating (`Shader/SSPT/SSPT_Resolve.fxsub`, `Shader/SSGI/SSGI_Resolve.fxsub`, `ray.conf`):**
+  - **Shadow Retention (`SSPT_SHADOW_RETENTION 0.40f`):** Implemented direct shadow gating in SSPT and SSGI resolves. Indirect GI and specular GI radiance are scaled against `ShadowMapSamp` with a quadratic penumbra response curve (`lerp(SSPT_SHADOW_RETENTION, 1.0f, directShadow * directShadow)`).
+  - **Contrast Preservation:** In direct sunlight (`directShadow == 1.0`), 100% of indirect bounce is retained. Inside cast shadows (`directShadow == 0.0`), GI is scaled by the retention factor (default 40%), preventing indirect room bounce from bleaching or blowing out directional sun shadows while still catching subtle warm/cool ambient reflection.
+* **Escaped-Ray Sky Radiance Calibration (`Shader/SSPT/SSPT_Trace.fxsub`, `Shader/SSPT/SSPT_Common.fxsub`):**
+  - Replaced the hardcoded 30% ambient sky radiance on unoccluded rays with a tunable `#define SSPT_SKY_LIGHT_AMOUNT 0.05f`. Eliminates ambient skylight flooding into cast shadows and sheltered areas when characters stand in open outdoor environments.
+
 ### v1.20.15 (Hotfix)
 * **Glass Material Resolve Bypass (`Shader/SSPT/SSPT_Resolve.fxsub`, `Shader/SSGI/SSGI_Resolve.fxsub`):**
   - Enforced an immediate `return 0.0f;` early exit in `SSPTFinalCombinePS` and `SSGIFinalCombinePS` when encountering `mat.lightModel == SHADINGMODELID_GLASS`. Because dielectric glass does not exhibit diffuse interreflection, bypassing diffuse GI accumulation eliminates milky matte fogging and preserves 100% optical transparency, specular highlights, and background IOR refraction.

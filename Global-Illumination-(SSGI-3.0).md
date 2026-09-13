@@ -98,6 +98,8 @@ Configured via `GI_ENABLE` in `ray.conf`:
   6. **Physical Albedo-Driven Skin Multi-Bounce:** Dynamic albedo interreflection curve ($1.0 + \frac{\text{albedo} \cdot 2.2}{\max(1.0 - \text{albedo} \cdot 0.5, 0.1)}$) and linearized cavity AO, preventing skin from appearing unnaturally dark or crushed in shadows.
   7. **Dielectric Glass Bypass & Transmission:** Surfaces tagged with `SHADINGMODELID_GLASS` immediately return `0.0f` diffuse GI to eliminate milky fogging, while raymarching traversal cleanly skips glass hits via `continue` so rays transmit through windows and bottles without false occlusion shadows.
   8. **Edge-Preserving Cross-Bilateral Wavelet Denoiser:** Separable À-Trous wavelet filter with Karis luminance outlier suppression and dyadic stride progression ($1.0 \to 2.0$), preserving geometric silhouettes and surface creases.
+  9. **Direct Solar Shadow Retention (`SSPT_SHADOW_RETENTION 0.40f`):** Scales indirect GI against `ShadowMapSamp` with a quadratic penumbra response curve, preserving deep cast shadows without allowing indirect bounce to wash out directional sun shadow contrast.
+  10. **Deferred Post-GI Ambient Occlusion (`PostProcessAOComposite.fxsub`):** Runs after GI combine to uniformly darken the full composite (direct + IBL + GI), preventing GI bounce from bleaching contact shadows and crevices.
 
 ### Mode 2: Indirect / Multi-Bounce (`GI_ENABLE 2`)
 * **Focus:** Cinematic, room-filling diffuse indirect illumination inspired by Unreal Engine 5 Lumen SSRT.
@@ -136,6 +138,8 @@ Unified quality tiers shared across both SSGI and SSPT in `ray.conf`:
 | **`SSPT_Z_THICKNESS`** | `1.0f` | Analytical depth thickness threshold preventing light leaks through thin walls, fingers, and hair. |
 | **`SSPT_IL_AMOUNT`** | `2.0f` | Indirect lighting bounce intensity multiplier. |
 | **`SSPT_AO_AMOUNT`** | `1.0f` | Ambient occlusion darkening power curve. |
+| **`SSPT_SHADOW_RETENTION`** | `0.40f` | Direct sun shadow retention factor. Prevents indirect GI bounce from washing out deep directional shadows. |
+| **`SSPT_SKY_LIGHT_AMOUNT`** | `0.05f` | Minimum environment sky radiance weight for unoccluded/escaped rays. |
 | **`SSPT_BOUNCES`** | `1` | Multi-bounce indirect reflection feedback loop (`0`: off, `1`: on). |
 | **`SSPT_BOUNCE_WEIGHT`**| `0.35f` | Radiance contribution weight of secondary bounces. |
 | **`SSPT_FILTER_SENSITIVITY`** | `1.0f` | Sensitivity threshold of the cross-bilateral wavelet edge-preserving denoiser. |
