@@ -146,6 +146,19 @@ Unified quality tiers shared across both SSGI and SSPT in `ray.conf`:
 
 ---
 
+## Motion-Adaptive Temporal Denoising (`SSGITemporalDenoise`)
+
+Ray-MMD ReForge incorporates a dedicated post-filter temporal reprojection denoiser for both SSGI and SSPT. Running after the final spatial wavelet passes, it stabilizes Monte Carlo noise and converges to a grain-free indirect radiance field:
+
+* **Motion-Adaptive Responsiveness:** Evaluates instantaneous screen-space camera velocity (`pixelMotion = (uvCoord - prevUV) * ViewportSize`). In static frames, alpha rests at `0.05` (95% history accumulation) for noise-free convergence. When rapid camera motion is detected, alpha dynamically scales up to `0.35` to prevent lighting trails.
+* **Surface Normal Rejection:** Evaluates bilateral normal alignment between current and reprojected geometry (`dot(curNormal, prevNormal)`). Stale history across rotated surface curvature and silhouettes is rejected to eliminate false bleeding.
+* **Continuous System-Elapsed Dithering:** Ray marching dither patterns are driven by system elapsed time rather than animation playback time, ensuring noise patterns never freeze when animation playback is paused.
+* **Note on MMD Viewport vs. Final Render:**
+  > [!NOTE]
+  > If faint lighting trails or delay are observed during manual camera manipulation in the MMD interactive viewport, **this is completely normal**. In the MMD viewport, frames are drawn irregularly upon mouse drag events, and at low viewport framerates (e.g. 1–2 FPS), the temporal convergence of 20 frames takes several real-world seconds. On final image or video export (AVI / image sequence), frames render deterministically at 30/60 FPS, completely eliminating trails and delivering a rock-solid, clean image.
+
+---
+
 ## Rough Specular GI (`SSGI_SPECULAR_GI`)
 
 The denoised SSGI radiance field is automatically reused as a **Fresnel($F_0$)-weighted rough specular indirect term**. It fills colored indirect reflections on matte/rough materials (e.g. concrete, wood, rough metals, satin cloth) where mirror-only SSR misses and the IBL cubemap lacks local scene context:

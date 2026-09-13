@@ -43,9 +43,20 @@ graph TD
 | **GBuffer 7** | `A8R8G8B8` | RGB: Specular / F0, A: Custom Data A |
 | **GBuffer 8** | `A16B16G16R16F` | R: Linear Depth, G: Metalness, B: Custom Data B, A: Shading Model ID |
 
----
-
 ## 3. Version History
+
+### v1.20.18
+* **Motion-Adaptive Temporal Denoising & Normal Rejection (`Shader/SSGI/SSGITemporal.fxsub`, `Shader/SSPT/SSPTTemporal.fxsub`):**
+  - **Motion-Adaptive Temporal Alpha:** Implemented dynamic screen-space velocity evaluation (`pixelMotion = (uvCoord - prevUV) * ViewportSize`). In static frames, alpha remains at `0.05` (95% history accumulation) for noise-free convergence. When camera motion is detected, alpha dynamically scales up to `0.35`, eliminating lighting ghost trails and lag.
+  - **Surface Normal Rejection:** Added bilateral normal alignment validation (`dot(curNormal, prevNormal)`). Stale history across rotated surface geometry and curvature is immediately rejected to prevent false light bleeding across silhouettes.
+  - **Velocity-Scaled Variance Clipping:** Tightened the statistical neighborhood variance clamp box (`gamma` scales from `1.25` down to `0.75` under fast motion), aggressively cutting off delayed specular and indirect illumination trails.
+  - **Continuous Elapsed-Time Dithering (`Shader/SSGI/SSGI_Trace.fxsub`, `Shader/SSPT/SSPT_Trace.fxsub`):** Decoupled ray direction and elevation dithering from animation time to continuous system elapsed time (`elapsed`). Ensures spatiotemporal dithering never freezes when animation playback is paused during manual viewport camera manipulation.
+* **Default Configuration Updates (`ray.conf`):**
+  - Restored `SKY_VISIBILITY_ENABLE` to Mode 2 (Cinematic 8-direction cone-tracing) by default.
+
+### v1.20.17 (Hotfix)
+* **Skybox G-Buffer Clipping Fix (`Materials/material_skybox.fx`):**
+  - Changed the default `alpha` from `1.0` to `0.0` to force `clip()` during the `MaterialMap` pass. This prevents the skybox from writing a solid black object (`albedo = 0`) to the G-Buffer, allowing the deferred rendering pipeline to cleanly skip the skybox and preserve the procedural sky generated in the `Main` tab.
 
 ### v1.20.16
 * **Deferred Ambient Occlusion Post-GI Composite (`Shader/PostProcessAOComposite.fxsub`, `ray.fx`, `Shader/ShadingMaterials.fxsub`):**
