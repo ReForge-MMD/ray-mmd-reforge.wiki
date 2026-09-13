@@ -155,7 +155,9 @@ Ray-MMD ReForge incorporates a dedicated post-filter temporal reprojection denoi
 * **Continuous System-Elapsed Dithering:** Ray marching dither patterns are driven by system elapsed time rather than animation playback time, ensuring noise patterns never freeze when animation playback is paused.
 * **Note on MMD Viewport vs. Final Render:**
   > [!NOTE]
-  > If faint lighting trails or delay are observed during manual camera manipulation in the MMD interactive viewport, **this is completely normal**. In the MMD viewport, frames are drawn irregularly upon mouse drag events, and at low viewport framerates (e.g. 1–2 FPS), the temporal convergence of 20 frames takes several real-world seconds. On final image or video export (AVI / image sequence), frames render deterministically at 30/60 FPS, completely eliminating trails and delivering a rock-solid, clean image.
+  > If brief lighting trails are observed during manual camera interaction in the MMD interactive viewport at low framerates, **this is completely normal**.
+  > - In the interactive viewport, the lighting **immediately stabilizes into a clean static frame as soon as camera motion stops**.
+  > - On final image or video export (AVI / image sequence), frames render deterministically at 30/60 FPS, completely eliminating trails during camera movements and delivering a rock-solid, clean image.
 
 ---
 
