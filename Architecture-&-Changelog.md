@@ -45,6 +45,20 @@ graph TD
 
 ## 3. Version History
 
+### v1.20.20
+* **SSR Reflect-Source Visibility (`Shader/textures.fxsub`, `Shader/SSRReflectVisibility.fxsub`, `Shadow/SSR reflect visibility *.fx`):**
+  - Added `SSRReflectMap` (A8, clears to 1 = fully visible) — the *source-side* counterpart of `SSRMap`. `SSRMap` controls how much a material **receives** reflections; `SSRReflectMap` controls how strongly the material **appears in other materials' reflections**.
+  - Applied at the SSR trace hit point: reflected radiance and confidence are scaled by the hit surface's reflect visibility, so hidden materials fall back cleanly to the env/IBL specular instead of leaving dark holes.
+  - New per-material MME tab presets `Shadow/SSR reflect visibility 0.0.fx` … `1.0.fx` (11 levels). The pass writes the preset constant only (mirrors `SSRVisibility.fxsub`): material/texture alpha is deliberately not applied — the ShadingMap radiance is already alpha-weighted by rendering, so scaling again would double-fade sheer materials (sheer tights, hair tips) out of reflections. Suppression is purely preset-driven; `0.0` presets win everywhere because nothing is clipped.
+* **Material-Driven SSR Roughness (`ray_advanced.conf`, `Shader/SSR/SSR_Resolve.fxsub`):**
+  - `mSSRSmoothnessDefault` changed from `2.0` to `0.0`: the previous default saturated gloss to 1.0 for every pixel, forcing mirror-sharp SSR regardless of material. SSR blur now follows each material's own smoothness (smoothness maps / MMD shininess), consistent with the IBL specular response. Set the bias back toward `2.0` to restore the legacy always-mirror look.
+  - Roughness→pyramid LOD mapping strengthened from `pow(roughness, 2) * 3` to `pow(roughness, 1.5) * 3` (perceptual, UE-style mip selection): mid-gloss materials now reach the coarser pyramid levels instead of hugging the sharp full-res one.
+
+* **SSR Self-Reflection Suppression (`Shader/textures.fxsub`, `Shader/SSRSelfVisibility.fxsub`, `Shadow/SSR self visibility *.fx`):**
+  - Added `SSRSelfMap` (A8, clears to 0 = no suppression). Flagged materials never bounce SSR between each other — the trace multiplies the receiver pixel's flag by the hit pixel's flag and scales confidence by `1 - selfReceiver * selfHit` — while flagged materials keep reflecting every unflagged material and stay fully visible in unflagged reflections.
+  - New per-material MME tab presets `Shadow/SSR self visibility 0.0.fx` … `1.0.fx` (11 levels; 1.0 = never self-bounce, in-between = proportional suppression). Preset-driven like the other two maps, nothing clipped, works on additive/semi-transparent materials.
+  - Use case: attach `1.0` to skin and hair to remove blurred self-smudging artifacts on face close-ups, where the reflected ray immediately re-hits nearby curved geometry of the same model inside the thickness window.
+
 ### v1.20.18
 * **Motion-Adaptive Temporal Denoising & Normal Rejection (`Shader/SSGI/SSGITemporal.fxsub`, `Shader/SSPT/SSPTTemporal.fxsub`):**
   - **Motion-Adaptive Temporal Alpha:** Implemented dynamic screen-space velocity evaluation (`pixelMotion = (uvCoord - prevUV) * ViewportSize`). In static frames, alpha remains at `0.05` (95% history accumulation) for noise-free convergence. When camera motion is detected, alpha dynamically scales up to `0.35`, eliminating lighting ghost trails and lag.

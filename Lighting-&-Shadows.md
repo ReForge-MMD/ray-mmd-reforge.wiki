@@ -95,6 +95,33 @@ Load `SkyVisibilityController.pmx` into your scene to dynamically balance sky oc
 
 ---
 
+## 6. Screen-Space Reflections — Per-Material Mask Tabs
+
+Ray-MMD ReForge exposes three SSR masks as dedicated MME render-target tabs (visible when `ray_controller.pmx` is selected in the MMEffect panel). Each mask is scoped to its own tab, so assignments never conflict:
+
+| Tab (RT) | Controls | Default | Preset files |
+| :--- | :--- | :--- | :--- |
+| `SSRMap` | How much a material **reflects** (receiver side) | `1.0` | `Shadow/SSR visibility 0.0–1.0.fx` |
+| `SSRReflectMap` | How strongly a material **appears in other materials' reflections** (source side) | `1.0` | `Shadow/SSR reflect visibility 0.0–1.0.fx` |
+| `SSRSelfMap` | Self-reflection suppression: flagged materials never bounce SSR **between each other** | `0.0` | `Shadow/SSR self visibility 0.0–1.0.fx` |
+
+### How to Use
+1. Open the **MMEffect** window and select `ray_controller.pmx` (the object carrying `ray.fx`).
+2. Switch to the mask tab you need (`SSRMap`, `SSRReflectMap`, or `SSRSelfMap`).
+3. Expand your model in the object tree and select the target materials (Ctrl+click for multi-select).
+4. Right-click and assign the matching preset, e.g. `Shadow/SSR self visibility 1.0.fx`.
+
+Materials without a manual assignment keep the default routed preset, so nothing needs to be attached for standard behavior.
+
+### Typical Recipes
+* **Face close-up self-smudging:** assign `SSR self visibility 1.0.fx` to the **skin and hair** materials on the `SSRSelfMap` tab. They stop reflecting each other and themselves, but keep reflecting the floor, sky and unflagged objects — and remain fully visible in those objects' reflections.
+* **Hide an object from mirror reflections only:** assign `SSR reflect visibility 0.0.fx` on the `SSRReflectMap` tab; the object still reflects its surroundings normally.
+* **Dull a material's own reflectivity:** assign a partial `SSR visibility N.fx` on the `SSRMap` tab.
+
+All three masks are preset-driven constants (nothing is clipped), so partial values (0.1–0.9) give proportional control and work on additive and semi-transparent materials alike.
+
+---
+
 | Disabled (`CONTACT_SHADOW_QUALITY 0`) | Enabled (`CONTACT_SHADOW_QUALITY 2`) | Debug Raymarch Buffer |
 | :---: | :---: | :---: |
 | ![Contact Shadows Off](images/contact_shadows_off.png) | ![Contact Shadows On](images/contact_shadows_on.png) | ![Contact Shadows Debug](images/contact_shadows_on_debug.png) |
