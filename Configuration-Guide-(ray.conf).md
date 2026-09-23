@@ -105,16 +105,25 @@
 
 ---
 
-## 3. Screen Space Reflections (McGuire 2D DDA SSR) & Refraction
+## 3. Screen Space Reflections (SIMD Vectorized SSRT) & Refraction
 
 ```hlsl
-// Screen Space Reflection (McGuire & Mara 2014 2D DDA Screen-Space Ray Tracing)
+// Screen Space Reflection (SSRT ray-marching with SIMD batching)
+// High-performance screen-space ray tracing using vectorized linear SIMD marching.
+// Uses SIMD 4-sample texture batching, dynamic slope-based tolerance, and sub-texel precision.
+// The value controls the ray sample budget:
 // 0 : Disabled
-// 1 : Low (64 steps, optimized for near objects / performance)
-// 2 : Medium (128 steps, balanced general quality)
-// 3 : High (256 steps, long distance precision)
-// 4 : Ultra (384 steps, cinematic long-distance precision)
-#define SSR_QUALITY 4
+// 1 : Low    (128 steps, 32 SIMD batches)
+// 2 : Medium (256 steps, 64 SIMD batches)
+// 3 : High   (384 steps, 96 SIMD batches)
+// 4 : Ultra  (512 steps, 128 SIMD batches, cinematic fidelity)
+#define SSR_QUALITY 2
+
+// SSR debug overlay: diagnostic visualization of the SSR pass.
+// Requires SSRDebugController.pmx loaded in the scene.
+// 0 : Disabled (normal rendering)
+// 1 : Enabled (compile the debug modes in)
+#define SSR_DEBUG 0
 
 // Screen-Space Refraction for glass & water materials (SHADINGMODELID_GLASS).
 // Traces the refracted ray using Newton's root-finding method (Mayer et al. 2026)
@@ -124,7 +133,8 @@
 #define GLASS_REFRACTION 1
 ```
 
-* **`SSR_QUALITY`:** McGuire & Mara 2D DDA ray traversal with hybrid bisection & secant root-finding and subpixel binary refinement. Resolves mirror and glossy reflections at full LOD 0 without contact gaps or jitter grain.
+* **`SSR_QUALITY`:** Vectorized linear screen-space ray tracing with SIMD 4-sample texture batching and slope-adaptive depth tolerance. Eliminates GPU warp divergence while ensuring high-precision contact grounding and far reflections at stable 60+ FPS.
+* **`SSR_DEBUG 1`:** Diagnostic visualization overlay controlled via `SSRDebugController.pmx` (supports Trace raymarch step analysis, Confidence heatmap, Distance visualization, Surface Normals, and Material Roughness).
 * **`GLASS_REFRACTION 1`:** Traces refracted rays directly against native G-buffer depth using Mayer et al. (2026) Newton's method root-finding in 3–4 iterations with wavelength chromatic dispersion.
 
 ---

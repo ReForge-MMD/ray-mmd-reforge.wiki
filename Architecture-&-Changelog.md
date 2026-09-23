@@ -14,7 +14,7 @@ graph TD
     B --> C[Octahedral Normal Encoding & Math Core]
     B --> D[Shadow Cascades, PCSS & Contact Shadows]
     B --> E[Screen-Space Global Illumination SSGI 3.0]
-    B --> F[McGuire 2D DDA Screen-Space Reflections SSR]
+    B --> F[Vectorized SIMD Screen-Space Reflections SSR]
     B --> G[GTAO / HBSSDO Ambient Occlusion & Temporal Denoise]
     B --> H[Directional Water Caustics]
     B --> SV[Snowdrop Top-Down Sky Visibility & Heightfield AO]
@@ -44,6 +44,20 @@ graph TD
 | **GBuffer 8** | `A16B16G16R16F` | R: Linear Depth, G: Metalness, B: Custom Data B, A: Shading Model ID |
 
 ## 3. Version History
+
+### v1.20.22
+* **Vectorized Screen-Space Reflections (SIMD SSRT) (`Shader/SSR/SSR_Trace.fxsub`):**
+  - Consolidated screen-space ray tracing into an optimized linear marching core using SIMD 4-sample texture batching, eliminating GPU warp divergence and ensuring stable 60+ FPS performance across complex scenes.
+  - Implemented dynamic slope-based `CompareTolerance` scaling directly proportional to the ray's depth rate-of-change, eliminating grazing-angle misses on tilted surfaces.
+  - Added direct hit-tap binding to eliminate silhouette overshoots and jagged edge teeth.
+  - Built-in parametric screen-space border clipping to prevent offscreen ray wander.
+  - Smooth four-stage confidence fade (travel distance, grazing angle, far-depth fade, facing test) with FP16 NaN/Inf/negative rejection.
+* **Consolidation & Hi-Z Subsystem Elimination:**
+  - Fully removed `SSR_HiZ.fxsub` and Hi-Z pyramid generation passes, consolidating all ray traversal into the unified `SSR_Trace` shader while freeing VRAM render targets.
+* **Per-Material SSR Blur Mask (`Shader/textures.fxsub`, `Shader/SSRBlur.fxsub`, `Shadow/SSR blur *.fx`):**
+  - Added `SSRBlurMap` offscreen target and 11 presets `Shadow/SSR blur 0.0.fx` … `1.0.fx` allowing selective roughness/blur boost on specific material subsets without altering base PBR smoothness maps.
+* **Diagnostic Visualization Controller (`SSR_DEBUG` / `SSRDebugController.pmx`):**
+  - Added compile-time debug switch and dedicated 5-mode diagnostic PMX controller supporting real-time visualization of Raymarch Traversal Steps (hit/miss/budget), Confidence Heatmap, Hit Distance, Hit Normals, and Surface Roughness.
 
 ### v1.20.20
 * **SSR Reflect-Source Visibility (`Shader/textures.fxsub`, `Shader/SSRReflectVisibility.fxsub`, `Shadow/SSR reflect visibility *.fx`):**

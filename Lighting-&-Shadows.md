@@ -97,19 +97,20 @@ Load `SkyVisibilityController.pmx` into your scene to dynamically balance sky oc
 
 ## 6. Screen-Space Reflections — Per-Material Mask Tabs
 
-Ray-MMD ReForge exposes three SSR masks as dedicated MME render-target tabs (visible when `ray_controller.pmx` is selected in the MMEffect panel). Each mask is scoped to its own tab, so assignments never conflict:
+Ray-MMD ReForge exposes four SSR masks as dedicated MME render-target tabs (visible when `ray_controller.pmx` is selected in the MMEffect panel). Each mask is scoped to its own tab, so assignments never conflict:
 
 | Tab (RT) | Controls | Default | Preset files |
 | :--- | :--- | :--- | :--- |
 | `SSRMap` | How much a material **reflects** (receiver side) | `1.0` | `Shadow/SSR visibility 0.0–1.0.fx` |
 | `SSRReflectMap` | How strongly a material **appears in other materials' reflections** (source side) | `1.0` | `Shadow/SSR reflect visibility 0.0–1.0.fx` |
 | `SSRSelfMap` | Self-reflection suppression: flagged materials never bounce SSR **between each other** | `0.0` | `Shadow/SSR self visibility 0.0–1.0.fx` |
+| `SSRBlurMap` | Receiver blur override: selective roughness/blur boost per subset/material | `0.0` | `Shadow/SSR blur 0.0–1.0.fx` |
 
 ### How to Use
 1. Open the **MMEffect** window and select `ray_controller.pmx` (the object carrying `ray.fx`).
-2. Switch to the mask tab you need (`SSRMap`, `SSRReflectMap`, or `SSRSelfMap`).
+2. Switch to the mask tab you need (`SSRMap`, `SSRReflectMap`, `SSRSelfMap`, or `SSRBlurMap`).
 3. Expand your model in the object tree and select the target materials (Ctrl+click for multi-select).
-4. Right-click and assign the matching preset, e.g. `Shadow/SSR self visibility 1.0.fx`.
+4. Right-click and assign the matching preset, e.g. `Shadow/SSR self visibility 1.0.fx` or `Shadow/SSR blur 1.0.fx`.
 
 Materials without a manual assignment keep the default routed preset, so nothing needs to be attached for standard behavior.
 
@@ -117,8 +118,9 @@ Materials without a manual assignment keep the default routed preset, so nothing
 * **Face close-up self-smudging:** assign `SSR self visibility 1.0.fx` to the **skin and hair** materials on the `SSRSelfMap` tab. They stop reflecting each other and themselves, but keep reflecting the floor, sky and unflagged objects — and remain fully visible in those objects' reflections.
 * **Hide an object from mirror reflections only:** assign `SSR reflect visibility 0.0.fx` on the `SSRReflectMap` tab; the object still reflects its surroundings normally.
 * **Dull a material's own reflectivity:** assign a partial `SSR visibility N.fx` on the `SSRMap` tab.
+* **Per-material reflection roughness boost (frosted glass, satin metals, worn surfaces):** assign `SSR blur 1.0.fx` (or intermediate 0.1–0.9) on the `SSRBlurMap` tab to selectively blur SSR reflections on specific model subsets without having to edit the underlying PBR smoothness map.
 
-All three masks are preset-driven constants (nothing is clipped), so partial values (0.1–0.9) give proportional control and work on additive and semi-transparent materials alike.
+All four masks are preset-driven constants (nothing is clipped), so partial values (0.1–0.9) give proportional control and work on additive and semi-transparent materials alike.
 
 ---
 
