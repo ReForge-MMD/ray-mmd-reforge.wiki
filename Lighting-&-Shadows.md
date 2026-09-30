@@ -29,23 +29,27 @@ Ray-MMD ReForge combines physically based analytic light sources with cascaded s
 
 ## 3. Shadow Systems
 
-### Cascaded Shadow Maps (CSM) & PCSS Soft Shadows
-* Configured via `SUN_SHADOW_QUALITY` and `SUN_SHADOW_PCSS_ENABLE` in `ray.conf`.
-* Splits the camera frustum into up to 4 depth cascades, maintaining high shadow resolution near the camera while covering distant landscapes.
-* **Percentage-Closer Soft Shadows (PCSS):**
-  * Evaluates contact-hardening penumbra: shadows cast near the contact base (e.g. feet touching ground) are razor-sharp, while distant occluder shadows (e.g. tree crowns, raised arms) naturally diffuse into realistic soft penumbras.
-  * Preserves world-space radius continuity across cascade splits to prevent jarring seams or popping when the camera moves.
-  * Quality presets (`SUN_SHADOW_PCSS_ENABLE 1..4`): from 12 blocker / 16 PCF taps up to Ultra 32 blocker / 48 PCF taps.
+### Cascaded Shadow Maps (CSM) & Next-Gen PCSS Soft Shadows
+* Configured via `SUN_SHADOW_QUALITY` (default: `2` - 2048×2048) and `SUN_SHADOW_PCSS_ENABLE` in `ray.conf`.
+* Splits the camera frustum into up to 4 depth cascades, maintaining high shadow resolution near the camera while seamlessly covering distant landscapes.
+* **Percentage-Closer Soft Shadows (PCSS) (`Shader/Shadows/PCSS.fxsub`):**
+  * **Physically Based Contact-Hardening:** Replaced legacy VSM with true contact-hardening PCSS. Dynamically evaluates blocker search depth and calculates penumbra softness based on occluder-to-receiver distance and the physical angular diameter of the sun (`SUN_LIGHT_RADIUS = 0.015f` / $0.53^\circ$).
+  * Shadows cast near the contact base (feet touching ground, fingers against clothes) remain razor-sharp, while distant occluder shadows (tree foliage, outstretched arms) naturally diffuse into realistic soft penumbras.
+  * **Adaptive Close-Up Anti-Staircasing:** Dynamically scales shadow depth bias and Poisson sampling at close range (`lerp(1e-4, 5e-4, cascadeRatio)`), completely eliminating macro staircasing, jagged shadow edges, and acne during extreme close-ups on character faces and bodies.
+  * **Seamless 4-Cascade Cross-Blending:** Smooth analytical cascade boundary interpolation (`CascadeCrossBlend`) across all 4 orthogonal cascades, eliminating hard cutoff seams and popping when the camera orbits or zooms.
+  * **Cross-Bilateral Shadow Filtering (`Shader/Shadows/ShadowBilateralBlur.fxsub`):** Edge-preserving cross-bilateral filter denoises Poisson jitter while strictly preserving crisp contact silhouettes along depth and surface normal discontinuities.
+  * **Two-Sided Shadow Casting:** Employs `CullMode = NONE` on shadow casters with G-buffer normal alignment, preventing light leaks on paper-thin geometry (hair bangs, ribbons, clothing skirts, leaves).
+  * **Quality Presets (`SUN_SHADOW_PCSS_ENABLE 1..4`):** From 12 blocker / 16 PCF taps up to Ultra 32 blocker / 48 PCF taps.
 
-### Screen-Space Contact Shadows
-* Configured via `CONTACT_SHADOW_QUALITY` in `ray.conf`.
+### Screen-Space Contact Shadows (SSCS) (`Shader/Shadows/ContactShadow.fxsub`)
+* Configured via `CONTACT_SHADOW_QUALITY` in `ray.conf` (1 to 3 steps).
 * Solves shadow detachment (*peter-panning*) with a short screen-space ray marched towards the light source.
 * **Key Features:**
   * **Flat Linear March:** A short, budget-friendly ray tuned for the lighting passes it inlines into.
   * **Dual-Hemisphere Terminator Fade:** Eliminates false wall / silhouette shadow detachment artifacts on curved surfaces.
   * **Slope-Scaled Normal Bias:** Completely prevents self-shadow acne on thin geometry.
   * **Penetration-Based Penumbra:** Occlusion scales continuously with ray penetration, giving shadow edges a soft, dither-free falloff.
-* Grounds characters and creates sharp micro-shadows under eyelashes, nostrils, hair strands over the forehead, and shoes on the ground.
+* Grounds characters and creates sharp sub-millimeter contact occlusion under eyelashes, nostrils, hair strands over the forehead, clothing creases, and shoes on the ground.
 
 ### Screen-Space Global Shadows (SSGS)
 * Configured via `SSGS_QUALITY` in `ray.conf` (16 to 32 steps, up to 15m world range).

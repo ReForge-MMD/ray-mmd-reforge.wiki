@@ -18,9 +18,12 @@ This guide walks you through setting up a complete Ray-MMD ReForge scene in Miku
    * Drag and drop `ray.x` from the main Ray-MMD folder into MMD, or load it via `Accessory Manipulation` -> `Load`.
    * *Note: The screen will initially appear black or flat grey until lighting and skybox are configured.*
 
-2. **Load the Controller (`ray_controller.pmx`):**
-   * Drag and drop `ray_controller.pmx` into MMD, or load it via `Model Manipulation` -> `Load`.
-   * This model provides morph sliders in MMD for real-time adjustments (Bloom, Exposure, Contrast, Sun rotation, SSGI intensity, Fog, etc.).
+2. **Load the Modular Controllers (`LightingController.pmx`, `CameraController.pmx`, etc.):**
+   * In Ray-MMD ReForge v1.21.0+, the monolithic `ray_controller.pmx` has been completely decommissioned in favor of a specialized **Modular PMX Controller Suite**. Load the controllers you need via `Model Manipulation` -> `Load`:
+     * **`LightingController.pmx`**: Direct sunlight, ambient multi-light scaling, SSAO, SSDO, SSSS, and SSGI multipliers.
+     * **`CameraController.pmx`**: Cinematic lens Depth of Field (aperture F-stop, focal length, focus distance, iris blade count), optical dispersion, and vignette.
+     * **`BloomController.pmx`**: Independent bloom threshold, radius, and HSV grading.
+   * *(Note: Legacy scenes using `ray_controller.pmx` retain universal fallback bindings for backwards compatibility).*
 
 ---
 
@@ -68,16 +71,29 @@ Ray-MMD is an image-based lighting (IBL) renderer and requires a skybox for ambi
 
 ---
 
-## 6. Adjusting Scene Parameters via Controller
+## 6. Adjusting Scene Parameters via Modular Controllers
 
-Select `ray_controller` in MMD and use the facial sliders:
-* **Exposure (`Exposure+` / `Exposure-`):** Adjust scene overall brightness.
-* **Contrast (`Contrast+`):** Boost filmic contrast (AgX handles high contrast cleanly).
-* **Bloom (`BloomThreshold`, `BloomRadius+` / `BloomRadius-`):** Control the soft glow around lights.
+Select the respective controller in MMD and use the facial morph sliders:
+
+### `LightingController.pmx`
+* **Sunlight (`SunLight+` / `SunLight-`):** Boost or attenuate direct solar irradiance.
+* **Multi-Light (`MultiLight+` / `MultiLight-`):** Scale analytic point/spot/area light contribution.
 * **SSGI (`SSGI+` / `SSGI-`):** Increase or decrease screen-space indirect diffuse bouncing.
-* **Temperature (`Temperature+` / `Temperature-`):** Warm up or cool down the color temperature.
+* **Ambient Occlusion (`SSAO+` / `SSAO-`, `SSDO+` / `SSDO-`):** Adjust crevice shadowing depth.
+* **Subsurface Scattering (`SSSS+` / `SSSS-`):** Scale skin scattering diffusion.
+
+### `CameraController.pmx`
+* **Depth of Field (`Fstop-`, `FocalLength+`, `FocalDistance+`, `FocalRegion+`):** Cinematic optical bokeh blur and focus plane calibration (`TestMode`, `MeasureMode`).
+* **Vignette & Dispersion (`Vignette+`, `Dispersion+`, `DispersionRadius+`):** Lens edge darkening and chromatic aberration.
+
+### `BloomController.pmx`
+* **Bloom (`BloomThreshold`, `BloomRadius+` / `BloomRadius-`):** Control the soft glow around highlights.
+* **Color Grading Bloom (`BloomColorAllH`, `BloomColorAllS`, `BloomColorAllV`):** Tint the bloom effect across the spectrum.
 
 > [!TIP]
-> **Optional Controllers:**
-> * **`ColorGradingController.pmx`**: Load into scene for full linear HDR 3-way split-toning (Lift/Gamma/Gain), 2D white balance, Vibrance, and cinematic presets (Teal & Orange, Bleach Bypass, etc.).
-> * **`SkyVisibilityController.pmx`**: Load into scene to dynamically balance macro ambient occlusion under roofs, bridges, and covered geometry.
+> **Additional Specialized Controllers:**
+> * **`ColorGradingController.pmx`**: Load into scene for full linear HDR 3-way split-toning (Lift/Gamma/Gain), 2D white balance (Temperature/Tint), Vibrance, and cinematic presets (Teal & Orange, Bleach Bypass, Cross Process, Monochrome).
+> * **`SkyVisibilityController.pmx`**: Load into scene to dynamically balance macro ambient occlusion under roofs, bridges, and covered geometry (Snowdrop Engine).
+> * **`SSRDebugController.pmx`**: Real-time diagnostic visualization of SIMD SSR raymarching (Steps, Confidence, Roughness, Normals).
+> * **`CausticsController.pmx`**: Directional underwater wave caustics height, intensity, and ripple speed.
+> * **`DebugController.pmx`**: Real-time viewport diagnostics for G-Buffer, PSSM Cascades, ShadowMap, and SSGS raymarching.

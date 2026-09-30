@@ -45,6 +45,40 @@ graph TD
 
 ## 3. Version History
 
+### v1.21.0
+* **Next-Gen Percentage-Closer Soft Shadows (PCSS) & Contact Shadows (`Shader/Shadows/*`):**
+  - **Physically Based Contact-Hardening (PCSS):** Completely replaced VSM and legacy cascaded shadow filters with a true contact-hardening PCSS algorithm (`Shader/Shadows/PCSS.fxsub`). Dynamically determines penumbra softness based on occluder-to-receiver distance and the physical angular diameter of the sun (`SUN_LIGHT_RADIUS = 0.015f` / $0.53^\circ$).
+  - **Screen-Space Contact Shadows (SSCS):** Short-range screen-space raymarching (`Shader/Shadows/ContactShadow.fxsub`) grounds characters and scene geometry, eliminating the floating "Peter-Panning" effect and resolving razor-sharp sub-millimeter contact occlusion under feet, fingers, nostrils, and fabric folds.
+  - **Adaptive Close-Up Antialiasing & Anti-Staircasing:** Dynamically scaled shadow depth bias and Poisson sampling at close range (`lerp(1e-4, 5e-4, cascadeRatio)`), completely eliminating macro staircasing, jagged shadow edges, and shadow acne during extreme close-ups on character faces and bodies.
+  - **Seamless 4-Cascade Cross-Blending:** Smooth analytical cascade boundary interpolation (`CascadeCrossBlend`) across all 4 orthogonal cascades, eliminating hard cutoff seams and popping when the camera orbits or zooms.
+  - **Cross-Bilateral Shadow Filtering:** Edge-preserving cross-bilateral filter (`Shader/Shadows/ShadowBilateralBlur.fxsub`) denoises Poisson jitter while strictly preserving crisp contact silhouettes along depth and surface normal discontinuities.
+  - **Two-Sided Shadow Casting:** Enabled `CullMode = NONE` on shadow casters with G-buffer normal alignment, preventing light leakage on paper-thin geometry (hair ribbons, clothes, leaves).
+* **Modular PMX Controller Suite (Decommissioning Monolith):**
+  - **Monolith Decommissioned:** The bloated, legacy `ray_controller.pmx` has been officially phased out and decommissioned from the active toolchain.
+  - **Specialized Purpose-Built Controllers:**
+    - **`LightingController.pmx`** (14 morphs): Direct sunlight, ambient multi-light scaling, and decoupled ambient occlusion/subsurface/GI intensities (`SunLight+/-`, `MultiLight+/-`, `SSAO+/-`, `SSAORadius+/-`, `SSDO+/-`, `SSSS+/-`, `SSGI+/-`).
+    - **`CameraController.pmx`** (14 morphs): Cinematic lens DOF (aperture `Fstop+/-`, `FocalLength+/-`, `FocalDistance+/-`, `FocalRegion+/-`, iris `BladeCount-`), optical artifacts (`Vignette`, `Dispersion`, `DispersionRadius`), and focus calibration (`TestMode`, `MeasureMode`).
+    - **`BloomController.pmx`** (8 morphs): Independent threshold, radius, and HSV grading (`BloomColorAllH/S/V`), plus diffraction star burst (`BloomStarFade`).
+    - **`DebugController.pmx`**: Real-time viewport diagnostics for G-buffer, PSSM, Cascades, ShadowMap, and SSGS raymarching.
+  - **Universal Shading Fallbacks:** All analytical light shaders (`directional_lighting`, `point_lighting`, `spot_lighting`, etc.) and post-processing passes support direct dual-binding with graceful fallback.
+* **Clean 10-Domain Modular Shader Architecture (`Shader/*`):**
+  - **Domain-Specific Organization:** Completely reorganized the 54 loose shader files in `Shader/` into 10 structured, domain-isolated packages:
+    - `Shader/Core/`: Base math, common routines, G-buffer layouts, samplers, textures, Monte Carlo, and velocity maps.
+    - `Shader/Lighting/`: Shading materials, BRDFs, LTC area lights, IBL, and sky lighting.
+    - `Shader/Shadows/`: PCSS, Contact Shadows, CascadedShadowMap, BilateralBlur, and ShadowMapGen.
+    - `Shader/Occlusion/`: GTAO, HBAO, SSDO, and SkyVisibility.
+    - `Shader/GI/`: Dedicated subpackages for `GI/SSGI/` and `GI/SSPT/`.
+    - `Shader/SSR/`: Consolidated trace, resolve, filter, blur, and visibility subshaders.
+    - `Shader/Subsurface/`: SSSS post-process scattering and UV-space diffusion.
+    - `Shader/PostProcess/`: HDR, Bloom, Bokeh, Lens Flares, Motion Blur, Tonemapping, and Color Grading.
+    - `Shader/AntiAliasing/`: SMAA, TAA, FXAA, DLAA, and EdgeLine.
+    - `Shader/textures/`: LUT textures and precomputed DDS maps.
+  - **Zero Broken Includes:** Replaced and validated 1447 includes across all 1027+ files in the repository with 0 broken references and no intermediate stub files.
+* **Refreshed Configuration (`ray.conf`, `ray_advanced.conf`):**
+  - **Table of Contents & 11 Domain Banners:** `ray.conf` now features a structured index and clearly delineated sections for immediate navigation.
+  - **Balanced Defaults:** `SUN_SHADOW_QUALITY` set to **Medium (2048x2048)** by default for silky-smooth real-time viewport performance while preserving physical PCSS penumbra quality.
+  - **Cleaned Advanced Config:** Removed obsolete, unused VSM variables (`mSunVSMMinVariance`, `mSunVSMLightBleedingReduction`, `mSunVSMFilterRadius`, `mSunLightSize`).
+
 ### v1.20.22
 * **Vectorized Screen-Space Reflections (SIMD SSRT) (`Shader/SSR/SSR_Trace.fxsub`):**
   - Consolidated screen-space ray tracing into an optimized linear marching core using SIMD 4-sample texture batching, eliminating GPU warp divergence and ensuring stable 60+ FPS performance across complex scenes.

@@ -2,6 +2,19 @@
 
 `ray.conf` is the master configuration file located in the root directory of Ray-MMD ReForge. It controls the engine's core features, shader compilation passes, quality presets, and default tonemappers.
 
+In v1.21.0+, `ray.conf` is organized into 11 domain sections with an indexed Table of Contents:
+1. **01. SUN & DIRECTIONAL LIGHTING** (`SUN_LIGHT_ENABLE`, `SUN_SPECULAR_DISK_ENABLE`, `SUN_BACKLIGHT_TRANSLUCENCY`)
+2. **02. SHADOWS & CONTACT SHADOWS** (`SUN_SHADOW_QUALITY`, `SUN_SHADOW_PCSS`, `SUN_LIGHT_RADIUS`, `SUN_SHADOW_BLUR`, `CONTACT_SHADOW_QUALITY`, `SSGS_QUALITY`)
+3. **03. ENVIRONMENT & ATMOSPHERE** (`IBL_QUALITY`, `FOG_ENABLE`, `MULTI_LIGHT_ENABLE`, `VOLUMETRIC_FOG_ENABLE`)
+4. **04. BRDF & MATERIAL MODELS** (`DIFFUSE_BRDF_TYPE`, `BRDF_FRESNEL_TYPE`, `BRDF_CLOTH_VIS_CHARLIE`)
+5. **05. SKIN & SUBSURFACE SCATTERING** (`SKIN_BACKLIT_*`, `SKIN_SPEC_*`, `SSSS_QUALITY`, `SSSS_TEXSPACE`)
+6. **06. TOON & STYLIZATION** (`TOON_ENABLE`, `TOON_DIFFUSE_RAMP_STEPS`, `TOON_OUTLINE_*`)
+7. **07. AMBIENT OCCLUSION** (`SSAO_TYPE`, `SSDO_QUALITY`, `AO_TEMPORAL_DENOISE`, `SKY_VISIBILITY_ENABLE`)
+8. **08. REFLECTIONS & REFRACTION** (`SSR_QUALITY`, `SSR_DEBUG`, `GLASS_REFRACTION`, `WATER_CAUSTICS_ENABLE`)
+9. **09. GLOBAL ILLUMINATION** (`GI_ENABLE`, `GI_QUALITY`, `SSPT_*`, `SSGI_SPECULAR_GI`)
+10. **10. OPTICAL & CAMERA EFFECTS** (`BOKEH_QUALITY`, `HDR_BLOOM_*`, `FILMIC_HALATION_MODE`, `HDR_STAR_MODE`)
+11. **11. FINAL COLOR & POST-PROCESSING** (`HDR_TONEMAP_OPERATOR`, `AA_QUALITY`, `POST_SHARPEN_ENABLE`, `FILM_GRAIN_*`)
+
 ---
 
 ## 1. Global Illumination (SSPT / RTGI & SSGI 3.0)
@@ -196,36 +209,43 @@
 ## 5. Shadow Quality, PCSS Soft Shadows & Water Caustics
 
 ```hlsl
-// Sun Shadow Quality (Cascaded Shadow Maps)
-// 0 : None
-// 1 : Low    ( 512 * 4)
-// 2 : Medium (1024 * 4)  (Default)
-// 3 : High   (2048 * 4)
-// 4 : boom!  (4096 * 4)
-// 5 : boom!! (8192 * 4)
+// Sun Cascaded Shadow Map Quality
+// 0 : Disabled
+// 1 : Low       (1024x1024)
+// 2 : Medium    (2048x2048) (Default)
+// 3 : High      (4096x4096)
+// 4 : Cinematic (8192x8192)
 #define SUN_SHADOW_QUALITY 2
 
 // Percentage-Closer Soft Shadows (PCSS) for Sun Light
-// Contact-hardening soft shadows: sharp contact at caster base, smoothly diffusing into soft penumbra.
-// 0 : Disabled (Standard uniform PCF)
-// 1 : Low    (12 Blocker / 16 PCF)
-// 2 : Medium (16 Blocker / 25 PCF)
-// 3 : High   (25 Blocker / 32 PCF)
-// 4 : Ultra  (32 Blocker / 48 PCF)
-#define SUN_SHADOW_PCSS_ENABLE 4
+// Physically based contact-hardening soft shadows with blocker search & penumbra estimation.
+// 0 : Uniform Soft Shadows (High-Quality Poisson PCF)
+// 1 : Contact-Hardening PCSS (Sharp contact, physically expanding penumbra)
+#define SUN_SHADOW_PCSS 1
+
+// Physical Angular Sun Diameter (determines penumbra softness in PCSS)
+// 0.005 : Sharp direct sun
+// 0.015 : Natural earth sun (~0.53° angular diameter, default)
+// 0.030 : Soft overcast / hazy sun
+#define SUN_LIGHT_RADIUS 0.015f
+
+// Edge-preserving cross-bilateral filter for soft penumbra denoising
+// 0 : Disabled
+// 1 : Enabled
+#define SUN_SHADOW_BLUR 1
 
 // Contact Shadows (Screen-Space Contact Shadows)
 // 0 : Disabled
-// 1 : Enabled ( 8 steps)
-// 2 : Enabled (12 steps)
-// 3 : Enabled (16 steps)
+// 1 : Low    ( 8 steps)
+// 2 : Medium (12 steps)
+// 3 : High   (16 steps)
 #define CONTACT_SHADOW_QUALITY 3
 
 // Screen-Space Global Shadows (SSGS)
 // 0 : Disabled
-// 1 : Enabled (16 steps, ~3m range)
-// 2 : Enabled (24 steps, ~8m range)
-// 3 : Enabled (32 steps, ~15m range)
+// 1 : Low    (16 steps, ~3m range)
+// 2 : Medium (24 steps, ~8m range)
+// 3 : High   (32 steps, ~15m range)
 #define SSGS_QUALITY 3
 
 // Screen-Space Directional Water Caustics
@@ -234,7 +254,10 @@
 #define WATER_CAUSTICS_ENABLE 1
 ```
 
-* **`SUN_SHADOW_PCSS_ENABLE`:** Real-time contact-hardening soft shadows with world-space cascade continuity.
+* **`SUN_SHADOW_QUALITY 2`:** Defaults to Medium (2048×2048 per cascade) for balanced, high-FPS viewport performance while keeping PCSS filtering crisp.
+* **`SUN_SHADOW_PCSS 1` & `SUN_LIGHT_RADIUS 0.015f`:** True physically based contact-hardening soft shadows with adaptive Poisson blocker search, penumbra dilation, dynamic close-up anti-staircasing, and seamless 4-cascade cross-blending.
+* **`SUN_SHADOW_BLUR 1`:** Cross-bilateral shadow edge filter denoises Poisson jitter while preserving sharp silhouettes.
+* **`CONTACT_SHADOW_QUALITY 3`:** Screen-Space Contact Shadows grounding characters and resolving sub-millimeter occlusion under feet, clothes, and facial features.
 * **`WATER_CAUSTICS_ENABLE`:** Directional wave curvature caustics on submerged surfaces with `CausticsController.pmx`.
 
 ---
