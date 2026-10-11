@@ -254,33 +254,53 @@ In v1.21.0+, `ray.conf` is organized into 11 domain sections with an indexed Tab
 #define WATER_CAUSTICS_ENABLE 1
 ```
 
-* **`SUN_SHADOW_QUALITY 2`:** Defaults to Medium (2048×2048 per cascade) for balanced, high-FPS viewport performance while keeping PCSS filtering crisp.
+* **`SUN_SHADOW_QUALITY 2`:** Defaults to Medium (2048×2048 per cascade) for balanced, high-FPS viewport performance while keeping PCSS filtering crisp. Level 1 employs Castaño (2013) 4-tap PCF 3x3 filtering for ultra-fast performance.
 * **`SUN_SHADOW_PCSS 1` & `SUN_LIGHT_RADIUS 0.015f`:** True physically based contact-hardening soft shadows with adaptive Poisson blocker search, penumbra dilation, dynamic close-up anti-staircasing, and seamless 4-cascade cross-blending.
 * **`SUN_SHADOW_BLUR 1`:** Cross-bilateral shadow edge filter denoises Poisson jitter while preserving sharp silhouettes.
-* **`CONTACT_SHADOW_QUALITY 3`:** Screen-Space Contact Shadows grounding characters and resolving sub-millimeter occlusion under feet, clothes, and facial features.
+* **`CONTACT_SHADOW_QUALITY 3`:** Screen-Space Contact Cone Tracing (SSCT) grounding characters with expanding cone penumbra and soft distance falloff under feet, clothes, and facial contours.
 * **`WATER_CAUSTICS_ENABLE`:** Directional wave curvature caustics on submerged surfaces with `CausticsController.pmx`.
 
 ---
 
-## 6. HDR Tonemapping Operators
+## 6. Volumetric Fog & Atmospheric Godrays
+
+```hlsl
+// Volumetric Fog & Atmospheric Godrays (ReForge)
+// 0 : Disabled
+// 1 : Analytical Dual-Layer Exponential Height Fog (UE5/Filament, ultra-fast closed-form)
+// 2 : Volumetric Fog + Godrays (16-step raymarching + cross-bilateral filter)
+// 3 : Cinematic Volumetric Godrays (24-step raymarching + cross-bilateral filter)
+#define FOG_ENABLE 2
+```
+
+* **`FOG_ENABLE 1`:** Closed-form dual-layer exponential fog model calculating ground mist and atmospheric haze with zero raymarching overhead.
+* **`FOG_ENABLE 2 / 3`:** Physically raymarched volumetric godrays coupled to directional sun zenith angle and Cascaded Shadow Maps (CSM), featuring Henyey-Greenstein forward phase scattering, 3D procedural mist turbulence noise, and cross-bilateral edge-preserving filtering. Controlled dynamically via `FogController.pmx`.
+
+---
+
+## 7. HDR Tonemapping Operators
 
 ```hlsl
 // Tonemap Operator
-// 0 : Linear (None)
-// 1 : Reinhard
-// 2 : Hable (Uncharted 2)
-// 3 : Uncharted2
-// 4 : Hejl2015
-// 5 : ACES-sRGB
-// 6 : NaughtyDog
-// 7 : ACES-Fitted
-// 8 : AgX (Troy Sobotka / Blender 4.0 - Default)
+// 0 : Linear       (None / Unmapped)
+// 1 : Reinhard     (Luminance-preserving Reinhard)
+// 2 : Hable        (Uncharted 2 Filmic Curve, White Point = 4)
+// 3 : Uncharted2   (Extended Range Filmic Curve, White Point = 8)
+// 4 : Hejl 2015    (Modern Film Curve without toe desaturation)
+// 5 : ACES-sRGB    (Standard ACES fit by Krzysztof Narkowicz)
+// 6 : Naughty Dog  (Cinematic Tone Curve)
+// 7 : ACES-Fitted  (Stephen Hill exact ACES RRT/ODT fit without hue shifting)
+// 8 : AgX Base     (Blender 4.0 standard filmic curve by Troy Sobotka - pure highlights)
+// 9 : AgX Punchy   (Blender 4.0 / Troy Sobotka Punchy look - vibrant & high contrast)
+// 10: PBR Neutral  (Khronos Group 2024 - preserves exact material albedo and skin tones)
+// 11: GT7          (Gran Turismo 7 SIGGRAPH 2025 - physically based curve by Polyphony Digital)
+// 12: AgX Golden   (Filmic warm golden cinematography look)
 #define HDR_TONEMAP_OPERATOR 8
 ```
 
 ---
 
-## 7. Camera Optics & Post-Processing
+## 8. Camera Optics & Post-Processing
 
 ```hlsl
 // Spectral / Chromatic Dispersion Bloom

@@ -55,10 +55,15 @@ Ray-MMD ReForge combines the Unreal Engine artist subsurface toolchain, optimize
 > [!TIP]
 > **ReForge Material Editor:** You can procedurally author and preview silky hair fiber normals, Marschner specular tangent shifts, and highlight breakup directly using the **Hair Strand Generator** node and the **Silky Hair** preset. See [ReForge Material Editor](ReForge-Material-Editor#tutorial-6-silky-anisotropic-hair-with-procedural-strands--marschner-tangent-shift).
 
-### ClearCoat Analytical Refraction & Beer-Lambert Absorption (`SHADINGMODELID_CLEAR_COAT`)
+### ClearCoat Analytical Refraction, Thin-Film Iridescence & Energy Conservation (`SHADINGMODELID_CLEAR_COAT`)
+* **Belcour & Barla (2017) Spectral Iridescence:** Implements physical wave interference through thin dielectric films (`EvaluateIridescenceSensitivity`, `ThinFilmIridescence`). Evaluates convolved Gaussians against CIE 1931 XYZ / Rec.709 curves for authentic spectral rainbow interference across automotive clearcoats, oily puddles, soap bubbles, and pearl jewelry.
+* **Energy Conservation Under Top Coat (`1 - Fc`):** Physical Fresnel attenuation scales down the substrate diffuse and base specular reflectance based on top coat reflection, preventing unphysical energy gains.
 * **Snell Refraction Angle Deflection (`RefractBlendClearCoatApprox`):** Propagates angular refraction deflection to the substrate without tracing secondary rays.
 * **Beer-Lambert Optical Transmission:** Evaluates physical optical absorption through the top coat layer (`exp(-0.06 * max(thinDistance - 2.0, 0.0))`), attenuating and tinting underlying specular while preserving energy.
-* **Thin-Film Iridescence:** Airy multi-spectral wave interference equations for pearlescent car paints, soap bubbles, and crystal finishes.
+
+### Colored Penumbra & Specular Multi-Bounce AO (Google Filament PBR)
+* **Colored Penumbra (Filament Fake SSS):** Warms and saturates shadow terminator boundaries on skin, cloth, and organic materials with a soft reddish/amber hue, eliminating flat unnatural grey borders between lit and shadowed areas.
+* **Specular Multi-Bounce AO for Metals:** Jimenez multi-bounce formulation prevents deep crevices in colored metals (gold, bronze, copper) from turning black, preserving rich metallic specular interreflections.
 
 ### Two-Sided Wrapped Diffuse Transmission (`SubsurfaceShadingTwoSided`)
 * Implements Steve McAuley (2011) energy-conserving two-sided wrapped transmission for `SHADINGMODELID_SUBSURFACE`.
@@ -87,12 +92,13 @@ MMD anime models are typically modeled with concave (sunken) eye geometry, causi
 * Enabled via `DIFFUSE_BRDF_TYPE 1` in `ray.conf` (Portsmouth, Kutz & Hill, JCGT 2025).
 * Replaces empirical Disney/Burley retroreflection with an analytical energy-preserving model that prevents loss of diffuse bounce energy on rough surfaces (cloth, matte plastics, stone, skin).
 
-### Spectral Chromatic Dispersion, Newton Refraction & Transmission Bypass (`SHADINGMODELID_GLASS`)
+### 4-Wavelength Spectral Dispersion, Beer-Lambert Volume Absorption & Newton Refraction (`SHADINGMODELID_GLASS`)
+* **Beer-Lambert Volumetric Absorption:** Physical exponential transmittance attenuation ($T = e^{-\sigma_{\text{abs}} \cdot d}$) calculated along the optical refraction path through the volume. Gives thick glass objects, colored bottles, and water realistic body and depth gradients instead of flat planar transparency.
+* **4-Wavelength Spectral Dispersion ($K_0..K_3$):** Full spectral rainbow splitting mapped across Fraunhofer lines (C, d, e, F lines at 486.1, 546.1, 589.3, 656.3 nm) with temporal jitter, rendering authentic prism refractions along glass edges and faceted gems.
 * **Elimination of Background Object Duplication:** Re-engineered screen-space refraction offset driven directly by view-space normal tilt (`screenNormal = float2(material.normal.x, -material.normal.y)`). Planar glass viewed straight-on has zero false lateral displacement, completely preventing ghosted and duplicate objects behind windows and showcases.
 * **Physical Thin-Glass Default (`customA = 0.5`):** Calibrated default refraction strength in `material_force_glass.fx` delivering subtle, physically convincing thin-glass refraction without geometric warping.
-* **Balanced Spectral Dispersion:** Wavelength-separated RGB refraction indexes ($ior_R = ior + \text{dispersion}$, $ior_B = ior - \text{dispersion}$) create realistic rainbow color fringing along glass edges, spectacles, crystal jewelry, and lens elements.
 * **Ultrafast Newton's Method Refraction (`GLASS_REFRACTION 1`):** Traces refracted rays directly against native G-buffer depth using Mayer, Assarsson & Sintorn (JCGT 2026) 3D root-finding with bounded deflection (`clamp(deltaUV, -0.015, 0.015)`). Converges to subpixel accuracy in 3–4 iterations without requiring heavy depth pyramids.
-* **Dielectric Glass Resolve Bypass & Transmission (v1.20.15):** Surfaces tagged as `SHADINGMODELID_GLASS` bypass diffuse GI accumulation (`return 0.0f;` in SSPT and SSGI combines), eliminating milky matte fogging and preserving 100% optical clarity. Furthermore, screen-space raymarching traversal cleanly skips glass hits via `continue;` so indirect rays transmit through windows and bottles without false diffuse bounces or artificial occlusion shadows.
+* **Dielectric Glass Resolve Bypass & Transmission:** Surfaces tagged as `SHADINGMODELID_GLASS` bypass diffuse GI accumulation (`return 0.0f;` in SSPT and SSGI combines), eliminating milky matte fogging and preserving 100% optical clarity. Furthermore, screen-space raymarching traversal cleanly skips glass hits via `continue;` so indirect rays transmit through windows and bottles without false diffuse bounces or artificial occlusion shadows.
 * Ray-MMD ReForge includes dedicated presets for thick refractive glass (`material_glass.fx`), anti-reflective optical spectacles (`material_glasses.fx`), and forced-transparency presets (`material_force_glass.fx`).
 * **Tinted Presets:** Inherit the MMD material diffuse color into transmission (`material_glass_color.fx`, `material_glasses_color.fx`, `material_plastic_color.fx`). `GLASS_TINT_EXPONENT` (0.25) compresses the tint towards white with hue preserved, so colored glass stays strongly transparent.
 

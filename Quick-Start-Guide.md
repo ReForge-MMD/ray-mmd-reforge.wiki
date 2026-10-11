@@ -23,6 +23,7 @@ This guide walks you through setting up a complete Ray-MMD ReForge scene in Miku
      * **`LightingController.pmx`**: Direct sunlight, ambient multi-light scaling, SSAO, SSDO, SSSS, and SSGI multipliers.
      * **`CameraController.pmx`**: Cinematic lens Depth of Field (aperture F-stop, focal length, focus distance, iris blade count), optical dispersion, and vignette.
      * **`BloomController.pmx`**: Independent bloom threshold, radius, and HSV grading.
+     * **`FogController.pmx`**: Physical dual-layer exponential height fog, volumetric godrays, mist noise, and wind dynamics.
    * *(Note: Legacy scenes using `ray_controller.pmx` retain universal fallback bindings for backwards compatibility).*
 
 ---
@@ -89,6 +90,12 @@ Select the respective controller in MMD and use the facial morph sliders:
 ### `BloomController.pmx`
 * **Bloom (`BloomThreshold`, `BloomRadius+` / `BloomRadius-`):** Control the soft glow around highlights.
 * **Color Grading Bloom (`BloomColorAllH`, `BloomColorAllS`, `BloomColorAllV`):** Tint the bloom effect across the spectrum.
+
+### `FogController.pmx`
+* **Fog & Ground Mist Density (`FogDensity+` / `FogDensity-`, `GroundDensity+` / `GroundDensity-`):** Scale atmospheric haze and low-altitude ground mist layers independently.
+* **Volumetric Godrays (`Godrays+` / `Godrays-`, `RayDensity+` / `RayDensity-`):** Adjust directional sun light shaft intensity and raymarch sample density.
+* **Sun Tint & Scatter (`SunR/G/B+` / `-`, `MiePhase+` / `-`):** Color-tint solar scattering and modulate Mie forward phase lobe asymmetry.
+* **Mist Noise & Wind (`MistNoise+` / `MistNoise-`, `WindSpeed+` / `WindSpeed-`):** Add 3D procedural mist turbulence swirls and modulate animated wind drift.
 
 > [!TIP]
 > **Additional Specialized Controllers:**

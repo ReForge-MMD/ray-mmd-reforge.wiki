@@ -45,6 +45,48 @@ graph TD
 
 ## 3. Version History
 
+### v1.22.0
+* **Physical Volumetric Fog & Atmospheric Godrays Subsystem (`Shader/Fog/*`, `FogController.pmx`):**
+  - **Complete Subsystem Consolidation:** Fully phased out and removed legacy fragmented fog assets (`AtmosphericFog`, `GroundFog`, `VolumetricCube`, `VolumetricSphere`, `Time of fog`). Replaced with a unified, high-performance physical fog engine integrated directly into the deferred pipeline.
+  - **Dual-Layer Analytical Height Fog (`FogCommon.fxsub`):** Closed-form dual-layer exponential fog model inspired by UE5 and Google Filament, accounting for base atmosphere and low ground mist with height falloffs, start distance gating, and maximum opacity clamping.
+  - **Physically Raymarched Volumetric Godrays (`VolumetricFog.fxsub`):** Screen-space and world-space raymarched light scattering coupled directly to the directional sun zenith angle and Cascaded Shadow Maps (CSM). Employs Henyey-Greenstein forward phase scattering with Mie asymmetry tuning (`MiePhase`).
+  - **Mist Turbulence & Wind Drift:** 3D procedural noise modulation creating dynamic ground mist swirls and animated wind velocity drift.
+  - **Cross-Bilateral Edge-Preserving Denoising (`FogComposite.fxsub`):** High-speed depth-aware composite and bilateral filter eliminating raymarching stepping slices while preserving sharp character contours.
+  - **Standalone Purpose-Built Controller (`FogController.pmx`):** Dedicated 42-morph controller (`Tools/generate_fog_controller.py`) for comprehensive live tuning:
+    - *Density & Opacity:* `FogDensity+/-`, `GroundDensity+/-`, `MaxOpacity+/-`.
+    - *Color & Sun:* `FogR/G/B+/-`, `SunR/G/B+/-`, `SunIntensity+/-`, `MiePhase+/-`.
+    - *Height & Distance:* `FogHeight+/-`, `HeightFalloff+/-`, `GroundHeight+/-`, `GroundFalloff+/-`, `StartDistance+/-`, `CutoffDistance+/-`.
+    - *Godrays & Dynamics:* `Godrays+/-`, `RayDensity+/-`, `MistNoise+/-`, `WindSpeed+/-`.
+* **Google Filament PBR & Shading Algorithms:**
+  - **Belcour & Barla (2017) Thin-Film Spectral Iridescence (`Shader/Lighting/BRDF.fxsub`):** Pre-integrated spectral evaluation using convolved Gaussians against CIE XYZ / Rec.709 color curves, rendering authentic physical rainbow wave interference for car coatings, soap bubbles, and pearl finishes.
+  - **Kulla-Conty Energy Conservation for IBL (`Shader/Lighting/ibl.fxsub`):** Multi-bounce specular energy compensation recovering lost interreflection energy on high-roughness surfaces in both direct split-sum and analytical environments.
+  - **Spherical Caps Intersection Specular AO (`Shader/Lighting/ibl.fxsub`):** Analytical cone-cone intersection (Oat & Sander / Jimenez 2016) replacing heuristic specular occlusion with exact solid-angle horizon clipping.
+  - **Clear Coat Base Energy Conservation (`Shader/Lighting/skylighting.fxsub`):** Physical $(1.0 - F_c)$ energy conservation attenuating underlying diffuse and specular layers based on clear coat top reflection.
+  - **Colored Penumbra (Filament SSS Emulation) (`Shader/Lighting/ShadingMaterials.fxsub`):** Adds saturated warm reddish/amber energy along terminator shadow boundaries on skin and cloth, eliminating harsh grey shadow borders.
+  - **Specular Multi-Bounce AO for Metals (`Shader/Lighting/ShadingMaterials.fxsub`):** Jimenez specular multi-bounce formulation preventing dark cavity crushing and preserving authentic tinted specular bounce on colored metals (gold, copper, brass).
+* **Transmission & Media Physics:**
+  - **Beer-Lambert Optical Absorption (`Shader/Lighting/ShadingMaterials.fxsub`):** Physical exponential depth attenuation ($T = e^{-\sigma_{\text{abs}} \cdot d}$) for `SHADINGMODELID_GLASS`, giving thick glass and deep water realistic body, mass, and optical density.
+  - **4-Wavelength Spectral Dispersion ($K_0..K_3$):** Upgraded glass dispersion from simple 2-tap RGB split to 4-wavelength spectrum (Fraunhofer C, d, e, F lines at 486.1, 546.1, 589.3, 656.3 nm) with temporal jitter.
+* **Shadows & Filtering:**
+  - **Screen-Space Contact Cone Tracing (SSCT) (`Shader/Shadows/ContactShadow.fxsub`):** Upgraded linear contact shadow marching to expanding cone tracing with distance attenuation and soft contact penumbra.
+  - **Castaño (2013) 4-Tap PCF 3x3 Filter (`Shader/Shadows/PCSS.fxsub`, `CascadedShadowMap.fxsub`):** Integrated Ignacio Castaño's ultra-fast bilinear 4-tap PCF 3x3 reconstruction for `SUN_SHADOW_QUALITY 1`, boosting performance on lower-tier hardware.
+* **Post-Processing & Color Science:**
+  - **Gran Turismo 7 (GT7) Tonemapper (`HDR_TONEMAP_OPERATOR 11`):** Polyphony Digital's SIGGRAPH 2025 physically based tone curve calibrated to 250 nits paper white.
+  - **AgX Golden Look (`HDR_TONEMAP_OPERATOR 12`):** Cinematic filmic response with warm golden highlight roll-off and rich tonality.
+  - **TPDF Triangular RGB Dithering (`Shader/PostProcess/ColorGrading.fxsub`):** Implemented Morten S. Mikkelsen / Gjøl (2016) triangular probability density function (TPDF) blue-noise dithering, eliminating 8-bit banding without colored chroma grain.
+
+### v1.21.2
+* **AMD D3D9 Anti-Aliasing Stabilization (`Shader/AntiAliasing/*`):** Introduced dedicated `ShadingMapLDR` (`A8R8G8B8`) render target to prevent texture format validation failures on AMD Radeon D3D9 drivers.
+* **Area Light Attenuation & Glass Emissive Passthrough:** Fixed TubeLight range clamping and RectangleLight subsurface attenuation; resolved emissive material passthrough behind refractive glass.
+* **Post-Process Undersampling Fix:** Eliminated bloom and toon diffusion flare grid artifacts at high resolutions.
+* **Resource Leak Resolution:** Cleared D3D9 TAA hazards, corrected root include paths, and resolved render target leaks.
+
+### v1.21.1
+* **Modern Tonemapping Operators:** Added Blender 4.0 AgX Punchy (`HDR_TONEMAP_OPERATOR 9`) and Khronos Group 2024 PBR Neutral (`HDR_TONEMAP_OPERATOR 10`).
+* **Unshadowed Eye Shading Model (`SHADINGMODELID_EYE 10`):** Specialized anime eye shading model preserving bright eye whites and iris vibrancy independently of direct cast shadows.
+* **Advanced Solar Lighting Improvements:** Implemented Eddington solar limb darkening (`SUN_LIMB_DARKENING 1`) for physical center-to-limb quadratic intensity profile across the solar disk ($0.533^\circ$).
+* **NVIDIA D3D9 SM 3.0 Instruction Budget Fixes:** Optimized register allocation in PCSS and shadow pipelines for GeForce Pascal/Turing architectures.
+
 ### v1.21.0
 * **Next-Gen Percentage-Closer Soft Shadows (PCSS) & Contact Shadows (`Shader/Shadows/*`):**
   - **Physically Based Contact-Hardening (PCSS):** Completely replaced VSM and legacy cascaded shadow filters with a true contact-hardening PCSS algorithm (`Shader/Shadows/PCSS.fxsub`). Dynamically determines penumbra softness based on occluder-to-receiver distance and the physical angular diameter of the sun (`SUN_LIGHT_RADIUS = 0.015f` / $0.53^\circ$).

@@ -10,11 +10,19 @@ Configured via `HDR_TONEMAP_OPERATOR` in `ray.conf`:
 
 | Operator ID | Name | Description | Best For |
 | :--- | :--- | :--- | :--- |
-| **8 (Default)** | **AgX (Blender 4.0)** | Troy Sobotka's 6th-order polynomial S-curve (16.5 EV). Hue-preserving highlight roll-off. | General production, cinematic, high contrast. |
-| **4** | **ACES (Nannestad)** | Film industry standard ACES RRT/ODT fit. High vibrancy. | Punchy, stylized projects. |
+| **8 (Default)** | **AgX Base (Blender 4.0)** | Troy Sobotka's 6th-order polynomial S-curve (16.5 EV). Hue-preserving highlight roll-off. | General production, cinematic, high contrast. |
+| **11** | **GT7 (Gran Turismo 7)** | Polyphony Digital (SIGGRAPH 2025) physically based curve calibrated to 250 nits paper white. | Photorealism, outdoor daylight, automotive shaders. |
+| **12** | **AgX Golden** | Troy Sobotka's AgX with warm golden cinematography roll-off and rich tonality. | Sunset, golden hour, emotional and warm lighting. |
+| **10** | **PBR Neutral** | Khronos Group (2024) standard preserving authored albedos and skin hues without shift. | Color-critical PBR inspection, catalog renders. |
+| **9** | **AgX Punchy** | Blender 4.0 AgX Punchy look with elevated contrast and vibrancy. | Stylized animations, music videos, high-energy scenes. |
+| **5 / 7** | **ACES (sRGB / Fitted)** | Film industry standard ACES RRT/ODT fit with high vibrancy. | Stylized, punchy projects. |
 | **2** | **Hable (Uncharted 2)** | Filmic curve developed by John Hable for Naughty Dog. | Gritty realism, game cinematics. |
 | **1** | **Reinhard** | Simple luminance-based hyperbolic compression. | Low-contrast soft looks. |
-| **0** | **Linear** | Uncompressed raw linear color (requires external LUT). | Custom post-grading workflows. |
+| **0** | **Linear** | Uncompressed raw linear color (requires external LUT). | Custom external color-grading workflows. |
+
+> [!NOTE]
+> **TPDF Triangular RGB Dithering (Gjøl 2016):**
+> Post-tonemap quantizing utilizes Morten S. Mikkelsen's Triangular Probability Density Function (TPDF) noise (`Shader/PostProcess/ColorGrading.fxsub`). It eliminates 8-bit banding on gradients (skies, fog, smooth skin) without generating color-speckle or grainy chroma noise.
 
 ---
 

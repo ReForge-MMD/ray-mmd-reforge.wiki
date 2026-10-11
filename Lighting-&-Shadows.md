@@ -30,7 +30,7 @@ Ray-MMD ReForge combines physically based analytic light sources with cascaded s
 ## 3. Shadow Systems
 
 ### Cascaded Shadow Maps (CSM) & Next-Gen PCSS Soft Shadows
-* Configured via `SUN_SHADOW_QUALITY` (default: `2` - 2048×2048) and `SUN_SHADOW_PCSS_ENABLE` in `ray.conf`.
+* Configured via `SUN_SHADOW_QUALITY` (default: `2` - 2048×2048) and `SUN_SHADOW_PCSS` in `ray.conf`.
 * Splits the camera frustum into up to 4 depth cascades, maintaining high shadow resolution near the camera while seamlessly covering distant landscapes.
 * **Percentage-Closer Soft Shadows (PCSS) (`Shader/Shadows/PCSS.fxsub`):**
   * **Physically Based Contact-Hardening:** Replaced legacy VSM with true contact-hardening PCSS. Dynamically evaluates blocker search depth and calculates penumbra softness based on occluder-to-receiver distance and the physical angular diameter of the sun (`SUN_LIGHT_RADIUS = 0.015f` / $0.53^\circ$).
@@ -38,17 +38,17 @@ Ray-MMD ReForge combines physically based analytic light sources with cascaded s
   * **Adaptive Close-Up Anti-Staircasing:** Dynamically scales shadow depth bias and Poisson sampling at close range (`lerp(1e-4, 5e-4, cascadeRatio)`), completely eliminating macro staircasing, jagged shadow edges, and acne during extreme close-ups on character faces and bodies.
   * **Seamless 4-Cascade Cross-Blending:** Smooth analytical cascade boundary interpolation (`CascadeCrossBlend`) across all 4 orthogonal cascades, eliminating hard cutoff seams and popping when the camera orbits or zooms.
   * **Cross-Bilateral Shadow Filtering (`Shader/Shadows/ShadowBilateralBlur.fxsub`):** Edge-preserving cross-bilateral filter denoises Poisson jitter while strictly preserving crisp contact silhouettes along depth and surface normal discontinuities.
+  * **Castaño 4-Tap PCF 3x3 Filter (`SUN_SHADOW_QUALITY 1`):** Ignacio Castaño's (2013) ultra-fast bilinear reconstruction filter delivers smooth, artifact-free shadows on lower-tier hardware without performance overhead.
   * **Two-Sided Shadow Casting:** Employs `CullMode = NONE` on shadow casters with G-buffer normal alignment, preventing light leaks on paper-thin geometry (hair bangs, ribbons, clothing skirts, leaves).
-  * **Quality Presets (`SUN_SHADOW_PCSS_ENABLE 1..4`):** From 12 blocker / 16 PCF taps up to Ultra 32 blocker / 48 PCF taps.
 
-### Screen-Space Contact Shadows (SSCS) (`Shader/Shadows/ContactShadow.fxsub`)
+### Screen-Space Contact Cone Tracing (SSCT) (`Shader/Shadows/ContactShadow.fxsub`)
 * Configured via `CONTACT_SHADOW_QUALITY` in `ray.conf` (1 to 3 steps).
-* Solves shadow detachment (*peter-panning*) with a short screen-space ray marched towards the light source.
+* Solves shadow detachment (*peter-panning*) with a short screen-space cone march towards the light source.
 * **Key Features:**
-  * **Flat Linear March:** A short, budget-friendly ray tuned for the lighting passes it inlines into.
+  * **Expanding Cone Tracing:** Raymarching radius expands dynamically with travel distance, simulating natural contact penumbra softening instead of a hard pixel line.
+  * **Distance Attenuation & Soft Falloff:** Soft exponential falloff smoothly grounds characters without harsh geometric silhouettes.
   * **Dual-Hemisphere Terminator Fade:** Eliminates false wall / silhouette shadow detachment artifacts on curved surfaces.
   * **Slope-Scaled Normal Bias:** Completely prevents self-shadow acne on thin geometry.
-  * **Penetration-Based Penumbra:** Occlusion scales continuously with ray penetration, giving shadow edges a soft, dither-free falloff.
 * Grounds characters and creates sharp sub-millimeter contact occlusion under eyelashes, nostrils, hair strands over the forehead, clothing creases, and shoes on the ground.
 
 ### Screen-Space Global Shadows (SSGS)
@@ -57,7 +57,31 @@ Ray-MMD ReForge combines physically based analytic light sources with cascaded s
 
 ---
 
-## 4. Directional Water Caustics (`CausticsController.pmx`)
+## 4. Physical Volumetric Fog & Atmospheric Godrays (`FogController.pmx`)
+
+Ray-MMD ReForge v1.22.0 introduces a comprehensive **physical volumetric fog and atmospheric scattering engine** (`Shader/Fog/*`), fully integrated into the deferred lighting pipeline. Configured via `FOG_ENABLE` in `ray.conf`:
+* `1` : **Analytical Dual-Layer Exponential Height Fog** (Ultra-fast closed-form solution for base atmosphere and ground mist).
+* `2` : **Volumetric Fog + Godrays** (16-step raymarching with cross-bilateral edge-preserving filtering).
+* `3` : **Cinematic Volumetric Godrays** (24-step raymarching for high-density light shafts).
+
+### Key Architectural Features
+* **Closed-Form Dual-Layer Height Fog:** Evaluates ground mist and sky haze independently with individual height falloffs and vertical base planes.
+* **Sun Zenith-Coupled Godrays:** Atmospheric light shafts automatically compute solar extinction and Mie scattering phase based on directional sun angle and Cascaded Shadow Maps (CSM).
+* **Mist Turbulence & Wind Drift:** 3D procedural noise creates rolling fog banks and wind-swept mist across the ground.
+* **Cross-Bilateral Edge Denoising:** Prevents slicing steps from showing against character hair and silhouettes.
+
+### `FogController.pmx` Morph Reference (42 Morphs)
+
+| Panel Tab | Morph Sliders | Description |
+| :--- | :--- | :--- |
+| **Eyebrows (眉)** | `FogDensity+/-`, `GroundDensity+/-`, `MaxOpacity+/-` | Overall atmospheric fog density, ground mist layer density, and maximum fog opacity clamp. |
+| **Eyes (目)** | `FogR/G/B+/-`, `SunR/G/B+/-`, `SunIntensity+/-`, `MiePhase+/-` | Fog albedo color, directional sun scatter tint, godray brightness, and Mie forward scattering asymmetry. |
+| **Mouth (口)** | `FogHeight+/-`, `HeightFalloff+/-`, `GroundHeight+/-`, `GroundFalloff+/-`, `StartDistance+/-`, `CutoffDistance+/-` | Base height altitudes, vertical thickness falloffs, and radial start/cutoff camera distances. |
+| **Other (他)** | `Godrays+/-`, `RayDensity+/-`, `MistNoise+/-`, `WindSpeed+/-` | Direct godray shaft intensity, light shaft sample density, ground mist noise swirl, and wind animation speed. |
+
+---
+
+## 5. Directional Water Caustics (`CausticsController.pmx`)
 
 Ray-MMD ReForge features real-time screen-space directional water caustics (`WATER_CAUSTICS_ENABLE 1` in `ray.conf`):
 * Back-projects scene depth points along the directional sun ray to the analytical water plane ($Y = \text{WATER\_CAUSTICS\_SURFACE\_Y}$).
@@ -70,7 +94,7 @@ Ray-MMD ReForge features real-time screen-space directional water caustics (`WAT
 
 ---
 
-## 5. Top-Down Sky Visibility & Macro Heightfield AO (Snowdrop Engine)
+## 6. Top-Down Sky Visibility & Macro Heightfield AO (Snowdrop Engine)
 
 Ray-MMD ReForge introduces real-time directional sky visibility and heightfield macro ambient occlusion inspired by Ubisoft's **Snowdrop Engine** (GDC 2016):
 
@@ -99,7 +123,7 @@ Load `SkyVisibilityController.pmx` into your scene to dynamically balance sky oc
 
 ---
 
-## 6. Screen-Space Reflections — Per-Material Mask Tabs
+## 7. Screen-Space Reflections — Per-Material Mask Tabs
 
 Ray-MMD ReForge exposes four SSR masks as dedicated MME render-target tabs (visible when `ray_controller.pmx` is selected in the MMEffect panel). Each mask is scoped to its own tab, so assignments never conflict:
 
