@@ -39,6 +39,15 @@ Frequently asked questions and solutions for common setup issues in Ray-MMD ReFo
 
 ## 2. Frequently Asked Questions
 
+### Where is `ray_controller.pmx`? Which controllers should I load for a basic setup?
+* **Why the change:** In Ray-MMD ReForge, the monolithic `ray_controller.pmx` was decentralized into modular controllers. Distributing functionality across dedicated controllers ensures that when new shader features are added, they receive dedicated controls without cluttering or destabilizing a single massive controller.
+* **Basic Setup:** You do **not** need to load all 9 controllers. For a complete standard setup, load only these **four** controllers:
+  1. **`LightingController.pmx`** (Sunlight, SSAO/SSDO, SSGI/SSPT, SSSS, MultiLight)
+  2. **`CameraController.pmx`** (Depth of Field, Vignette, Chromatic Aberration)
+  3. **`ColorGradingController.pmx`** (Exposure, White Balance, Lift/Gamma/Gain)
+  4. **`FogController.pmx`** (Atmospheric & Ground Fog, Volumetric Godrays)
+* **Optional Controllers:** `BloomController.pmx` (if bloom needs fine-tuning), `SkyVisibilityController.pmx` (for covered macro AO), and `CausticsController.pmx` (for water caustics) can be loaded as needed.
+
 ### Is Ray-MMD ReForge compatible with materials from Ray-MMD 1.5.2?
 **Yes, 100%.** All existing `.fx` and `.fxsub` material files, maps, and texture sets designed for Ray-MMD 1.5.2 work out-of-the-box in ReForge without any modifications.
 

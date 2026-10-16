@@ -18,12 +18,20 @@ This guide walks you through setting up a complete Ray-MMD ReForge scene in Miku
    * Drag and drop `ray.x` from the main Ray-MMD folder into MMD, or load it via `Accessory Manipulation` -> `Load`.
    * *Note: The screen will initially appear black or flat grey until lighting and skybox are configured.*
 
-2. **Load the Modular Controllers (`LightingController.pmx`, `CameraController.pmx`, etc.):**
-   * In Ray-MMD ReForge v1.21.0+, the monolithic `ray_controller.pmx` has been completely decommissioned in favor of a specialized **Modular PMX Controller Suite**. Load the controllers you need via `Model Manipulation` -> `Load`:
-     * **`LightingController.pmx`**: Direct sunlight, ambient multi-light scaling, SSAO, SSDO, SSSS, and SSGI multipliers.
+2. **Load the Modular Controllers:**
+   * In **Ray-MMD ReForge**, the monolithic `ray_controller.pmx` has been decentralized into specialized, domain-specific controllers. This modular architecture allows new shader features to be introduced and configured independently without breaking or bloating a single monolithic file.
+   * **Minimal Recommended Setup for Basic Scenes (Load these 4 via `Model Manipulation` -> `Load`):**
+     * **`LightingController.pmx`**: Direct sunlight, ambient multi-light scaling, SSAO, SSDO, SSSS, and SSGI/SSPT bounce strength.
      * **`CameraController.pmx`**: Cinematic lens Depth of Field (aperture F-stop, focal length, focus distance, iris blade count), optical dispersion, and vignette.
-     * **`BloomController.pmx`**: Independent bloom threshold, radius, and HSV grading.
+     * **`ColorGradingController.pmx`**: Comprehensive studio color grading (Lift/Gamma/Gain split toning, 2D white balance, exposure, vibrance, and film looks).
      * **`FogController.pmx`**: Physical dual-layer exponential height fog, volumetric godrays, mist noise, and wind dynamics.
+   * **Optional Specialized Controllers (Load when needed):**
+     * **`BloomController.pmx`**: Independent bloom threshold, radius, star diffraction, and HSV grading.
+     * **`SkyVisibilityController.pmx`**: Macro ambient occlusion under roofs, bridges, and covered geometry (Snowdrop Engine).
+     * **`CausticsController.pmx`**: Real-time directional water caustics wave simulation.
+   * **Diagnostic Controllers:**
+     * **`DebugController.pmx`**: Real-time G-buffer, shadow cascade, and SSGS inspection.
+     * **`SSRDebugController.pmx`**: Real-time diagnostic visualization of SIMD SSR raymarching.
    * *(Note: Legacy scenes using `ray_controller.pmx` retain universal fallback bindings for backwards compatibility).*
 
 ---
